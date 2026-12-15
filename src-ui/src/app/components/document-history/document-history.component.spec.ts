@@ -71,6 +71,28 @@ describe('DocumentHistoryComponent', () => {
     expect(getHistorySpy).toHaveBeenCalledWith(1)
   })
 
+  it('should show the full date and time instead of a relative date', () => {
+    const getHistorySpy = jest.spyOn(documentService, 'getHistory')
+    getHistorySpy.mockReturnValue(
+      of([
+        {
+          id: 1,
+          actor: { id: 1, username: 'user1' },
+          action: AuditLogAction.Update,
+          timestamp: '2024-12-15T15:50:00',
+          remote_addr: '1.2.3.4',
+          changes: {},
+        },
+      ])
+    )
+    component.documentId = 1
+    fixture.detectChanges()
+    const text = fixture.debugElement.nativeElement.textContent
+    expect(text).toContain('December 15, 2024')
+    expect(text).toContain('3:50 PM')
+    expect(text).not.toContain('ago')
+  })
+
   it('getPrettyName should return the correspondent name', () => {
     const correspondentId = '1'
     const correspondentName = 'John Doe'

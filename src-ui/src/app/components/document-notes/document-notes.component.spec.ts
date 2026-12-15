@@ -131,6 +131,21 @@ describe('DocumentNotesComponent', () => {
     expect(fixture.debugElement.nativeElement.textContent).toContain('user3')
   })
 
+  it('should always show the full date and time of a note', () => {
+    component.notes = [
+      {
+        id: 1,
+        note: 'Dated note',
+        created: new Date(2024, 11, 15, 15, 50),
+      },
+    ]
+    fixture.detectChanges()
+    const text = fixture.debugElement.nativeElement.textContent
+    expect(text).toContain('December 15, 2024')
+    expect(text).toContain('3:50 PM')
+    expect(text).not.toContain('ago')
+  })
+
   it('should handle note user display in all situations', () => {
     expect(
       component.displayName({

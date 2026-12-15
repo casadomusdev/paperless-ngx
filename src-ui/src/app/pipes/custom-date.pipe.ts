@@ -7,6 +7,9 @@ const FORMAT_TO_ISO_FORMAT = {
   longDate: 'y-MM-dd',
   mediumDate: 'y-MM-dd',
   shortDate: 'y-MM-dd',
+  // RKC: Time-only formats keep rendering a time when the date locale is ISO 8601
+  shortTime: 'HH:mm',
+  // /end RKC edit
 }
 
 const INTERVALS = {

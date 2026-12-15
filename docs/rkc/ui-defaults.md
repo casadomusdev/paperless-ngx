@@ -77,7 +77,31 @@ Added 4 new date format options that include time display, extending Angular's b
 | `long` | `January 12, 2025 at 3:50:36 PM GMT+1` | Full date with timezone |
 | `full` | Complete with day-of-week and full timezone | Most verbose |
 
-**Note**: Card views (small and large) now respect the user's date format preference (v1.0.22 bug fix — previously hardcoded `'mediumDate'`).
+**Note**: Card views (small and large) respect the user's date format preference (v1.0.22).
+
+## Absolute Date+Time in Document Detail (v1.7.4)
+
+The **Notes** and **History** tabs of the document detail view always render the full date
+and time of an entry — never a relative approximation ("Just now", "Yesterday",
+"Last week", "3 weeks ago") and never a bare date:
+
+```
+User1 Lastname1 (user1) - December 15, 2026 3:50 PM
+```
+
+| Tab | Rendered by | Format |
+|-----|-------------|--------|
+| Notes | `document-notes.component.html` | `customDate:'longDate'` + `customDate:'shortTime'` |
+| History | `document-history.component.html` | `customDate:'longDate'` + `customDate:'shortTime'` |
+
+- The formats are fixed by the templates, so the value is independent of the user's
+  *Date format* preference — a date-only preference cannot hide the time here.
+- `longDate` and `shortTime` are resolved through `CustomDatePipe`, so both parts follow
+  the user's *Date display* locale (e.g. `December 15, 2026 3:50 PM` for `en-us`,
+  `15. Dezember 2026 15:50` for `de-de`) and render as `2026-12-15 15:50` under
+  `iso-8601` (`FORMAT_TO_ISO_FORMAT` maps `shortTime` to `HH:mm` there).
+- `customDate:'relative'` remains available in the pipe for callers that want relative
+  wording; neither document detail tab uses it.
 
 ## Files Modified
 
@@ -91,6 +115,9 @@ Added 4 new date format options that include time display, extending Angular's b
 - `src-ui/src/app/components/admin/settings/settings.component.html` — Date+time format radio buttons
 - `src-ui/src/app/components/document-list/document-card-small/document-card-small.component.html` — Removed hardcoded date format
 - `src-ui/src/app/components/document-list/document-card-large/document-card-large.component.html` — Removed hardcoded date format
+- `src-ui/src/app/pipes/custom-date.pipe.ts` — ISO 8601 mapping for time-only formats
+- `src-ui/src/app/components/document-notes/document-notes.component.html` — Full date+time in the note footer
+- `src-ui/src/app/components/document-history/document-history.component.html` — Full date+time inline
 - `src-ui/src/locale/messages.en_US.xlf` — English translations for date+time options
 - `src-ui/src/locale/messages.de_DE.xlf` — German translations for date+time options
 
@@ -128,3 +155,4 @@ Environment="PAPERLESS_UI_DEFAULT_LANGUAGE=de-de"
 - **v1.0.21**: Date+time format options
 - **v1.0.22**: Card views respect user date format preference (bug fix)
 - **v1.0.29**: Unsaved changes warning default
+- **v1.7.4**: Absolute date+time in the document detail Notes and History tabs

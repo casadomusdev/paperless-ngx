@@ -35,6 +35,15 @@ describe('CustomDatePipe', () => {
     ).toEqual('2023-05-04')
   })
 
+  it('should support time-only formats in every date locale', () => {
+    const value = new Date(2024, 11, 15, 15, 50)
+    const iso = datePipe.transform(value, 'shortTime', null, 'iso-8601')
+    const german = datePipe.transform(value, 'shortTime', null, 'de-de')
+    expect(datePipe.transform(value, 'shortTime')).toEqual('3:50 PM')
+    expect(iso).toEqual('15:50')
+    expect(german).toEqual('15:50')
+  })
+
   it('should support relative date formatting', () => {
     const now = new Date()
     const notNow = new Date(now)

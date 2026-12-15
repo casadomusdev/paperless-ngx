@@ -1,5 +1,12 @@
 # TODO
 
+## Absolute date + time in doc detail (v1.7.4)
+- [x] `customDate` renders `shortTime` as a time under the `iso-8601` date locale
+- [x] Notes tab: full date + time in the note footer (no format-setting dependency)
+- [x] History tab: full date + time inline instead of "last week" labels
+- [x] Unit tests for both tabs (full date + time, no relative wording)
+- [x] docs/rkc/ui-defaults.md + RKC_CUSTOMIZATIONS.md, STRUCTURE.md check
+
 ## Phase 2 — Retry on paperless API calls
 - [x] New `scripts/ai_ocr_http.py` with `http_request()` + `retry_delay()`
 - [x] Use it for the tag GET and content PATCH in `ai_ocr_post_consume.py`
@@ -34,6 +41,9 @@
 - [ ] Optional: run the real pytest suite (needs `uv sync`)
 
 ## Future improvements
+- Run the src-ui jest specs (`pnpm install`, then `pnpm exec jest` on
+  `custom-date.pipe.spec.ts`, `document-notes.component.spec.ts`,
+  `document-history.component.spec.ts`) — not run in this worktree, no `node_modules`.
 - Offline unit tests for `rasterize_pdf()` (needs poppler/ImageMagick).
 - Consider retry for the downloads in `ai_ocr_rerun.py` / `ai_ocr_test.py`.
 - Operator: re-run `ai_ocr_rerun.py` on a known tiny-image doc and confirm the pre-flight skip fires (no `/v1/ocr` call in LiteLLM logs).

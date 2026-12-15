@@ -71,7 +71,7 @@ Bug fixes only get their own version entry when they address **upstream Paperles
 
 ### UI Customization Defaults
 
-**Theme Color, Language & Appearance Defaults** — Set organization-wide defaults for theme color, dark mode thumbnail inversion, UI language, and unsaved changes warnings via environment variables. All work as fallbacks without overriding existing user preferences. Also adds 4 date+time format options and fixes card views to respect the user's date format setting.
+**Theme Color, Language & Appearance Defaults** — Set organization-wide defaults for theme color, dark mode thumbnail inversion, UI language, and unsaved changes warnings via environment variables. All work as fallbacks without overriding existing user preferences. Also adds 4 date+time format options, lets card views respect the user's date format setting, and makes the document detail Notes and History tabs always show the full date and time instead of relative approximations.
 → [Details](docs/rkc/ui-defaults.md)
 
 ### Mail System
@@ -252,6 +252,13 @@ Complete reference with types and defaults. → [Full details](docs/rkc/environm
 
 ## Version History
 
+- **v1.7.4** — Absolute date+time in the document detail view: the **Notes** tab footer
+  and the **History** tab render the full date and time of an entry
+  (`customDate:'longDate'` + `customDate:'shortTime'`) instead of relative
+  approximations ("Just now", "Last week", …) or a date-only value. Both parts follow the
+  *Date display* locale, are independent of the *Date format* preference, and render as
+  `2026-12-15 15:50` under `iso-8601` (new `shortTime` → `HH:mm` mapping in
+  `FORMAT_TO_ISO_FORMAT`).
 - **v1.7.3** — Tolerant .eml parsing: emails whose `From` header carries
   an unquoted display name with square brackets (e.g.
   `E-Rechnung [Schaal & Mueller] <e-rechnung@schaal-mueller.de>`) were rejected
@@ -349,7 +356,7 @@ Complete reference with types and defaults. → [Full details](docs/rkc/environm
 |----------|---------|
 | [`docs/rkc/pdf-editor-restriction.md`](docs/rkc/pdf-editor-restriction.md) | PDF Editor superuser restriction — env var, backend/frontend implementation, security model |
 | [`docs/rkc/global-saved-views.md`](docs/rkc/global-saved-views.md) | Shared views (NULL owner), ordering, management UI, drag-drop, toggle switches, dashboard fix |
-| [`docs/rkc/ui-defaults.md`](docs/rkc/ui-defaults.md) | Theme color, dark mode thumbnails, default language, unsaved changes warning, date+time formats |
+| [`docs/rkc/ui-defaults.md`](docs/rkc/ui-defaults.md) | Theme color, dark mode thumbnails, default language, unsaved changes warning, date+time formats, absolute date+time in document detail |
 | [`docs/rkc/sso-debug.md`](docs/rkc/sso-debug.md) | SSO debug logging, UiSettings auto-creation for SSO users |
 | [`docs/rkc/custom-field-filters.md`](docs/rkc/custom-field-filters.md) | Filter buttons on document detail page + card views, field name display |
 | [`docs/rkc/ai-ocr.md`](docs/rkc/ai-ocr.md) | AI OCR post-consumption hook — LiteLLM `/v1/ocr`, Mistral/Azure providers, cost tracking, Docker Compose setup |

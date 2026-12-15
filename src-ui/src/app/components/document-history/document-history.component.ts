@@ -1,6 +1,5 @@
 import { AsyncPipe, KeyValuePipe, TitleCasePipe } from '@angular/common'
 import { Component, Input, OnInit, inject } from '@angular/core'
-import { NgbTooltipModule } from '@ng-bootstrap/ng-bootstrap'
 import { NgxBootstrapIconsModule } from 'ngx-bootstrap-icons'
 import { Observable, first, map, of } from 'rxjs'
 import { AuditLogAction, AuditLogEntry } from 'src/app/data/auditlog-entry'
@@ -18,7 +17,6 @@ import { UserService } from 'src/app/services/rest/user.service'
   styleUrl: './document-history.component.scss',
   imports: [
     CustomDatePipe,
-    NgbTooltipModule,
     AsyncPipe,
     KeyValuePipe,
     TitleCasePipe,
