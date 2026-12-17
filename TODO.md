@@ -1,5 +1,42 @@
 # TODO
 
+## config_init — reset to default config (v1.7.7)
+
+### Phase 1 — command
+- [x] `documents/config_exchange/default_bundle.py` (bundle path + resolver)
+- [x] `documents/management/commands/config_init.py` (confirmation, clear import)
+- [x] Docker: `config_init` in `install_management_commands.sh` + rootfs wrapper
+
+### Phase 2 — shipped bundle
+- [x] `src/documents/config_exchange/defaults/default-config.zip` (18 KB, 157
+      records: 26 tags incl. ids 9–41, 11 document types, 15 storage paths,
+      13 custom fields, 17 saved views + 22 rules, 8 workflows, 2 groups,
+      3 mail accounts/rules) — the tracked copy lives in the package, which
+      ships in the image; `export/` stays a git- and Docker-ignored runtime
+      folder (bind-mounted in every compose file), so nothing is force-added
+- [x] `defaults/README.md` (what the bundle is, regeneration recipe)
+- [x] Audit: export version 2.20.1, logo asset present, `app_title`
+      `CasaDOKU BGF-W` — the two customer mail accounts carried **live
+      Microsoft OAuth refresh tokens**, which were blanked
+      (`password`/`refresh_token`/`smtp_password` emptied; nothing else
+      touched). Rotate those tokens at the provider.
+
+### Phase 3 — tests
+- [x] `documents/tests/test_config_init.py` (reset, dry-run, confirmation,
+      automation state, missing bundle)
+- [ ] Run the Django suite for `test_config_init` + `test_config_exchange`
+      (needs an environment with dependencies)
+
+### Phase 4 — docs
+- [x] `docs/rkc/config-export-import.md` (reset section + regeneration)
+- [x] `RKC_CUSTOMIZATIONS.md` (paragraph, v1.7.7 entry, doc-reference row)
+- [x] `STRUCTURE.md` (new files, bundle dir)
+
+### Future improvements
+- Env-var override for the default bundle path (`PAPERLESS_CONFIG_DEFAULT_BUNDLE`)
+- `--merge` mode for `config_init` (import without wiping)
+- REST/Angular UI for the reset
+
 ## Re-run OCR / post-consume from the UI (v1.7.6) — SHIPPED
 - [x] `src/documents/post_consume.py` — shared argv/env builder + script runner
 - [x] `consumer.py` delegates to the shared runner (same status codes/messages)

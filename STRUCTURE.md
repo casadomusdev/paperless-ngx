@@ -50,14 +50,18 @@ paperless-ngx/
 │   │   ├── mail.py                 # RKC: unified email sending with inline retry
 │   │   ├── email_queue.py          # RKC: email send queue processing with retry (NEW)
 │   │   ├── email_queue_api.py      # RKC: PendingEmail REST API (NEW)
-│   │   ├── config_exchange/        # RKC: instance-to-instance config export/import (NEW)
+│   │   ├── config_exchange/        # RKC: config export/import + reset to defaults (NEW)
 │   │   │   ├── registry.py         # Declarative config-model registry + strategies
 │   │   │   ├── remap.py            # FK / M2M PK remapping helpers
 │   │   │   ├── rules.py            # Embedded-id remap (filter rules, CF queries, ordering)
 │   │   │   ├── exporter.py         # ConfigExporter (config-only bundle)
 │   │   │   ├── importer.py         # ConfigImporter loader/orchestrator (idempotent merge)
-│   │   │   └── strategies.py       # MergeStrategyMixin (upsert/signature/children/...)
-│   │   ├── management/commands/    # config_exporter.py, config_importer.py (NEW)
+│   │   │   ├── strategies.py       # MergeStrategyMixin (upsert/signature/children/...)
+│   │   │   ├── default_bundle.py   # Path of the shipped default-config.zip (NEW)
+│   │   │   └── defaults/           # Shipped default configuration bundle (NEW)
+│   │   │       ├── default-config.zip  # Exporter bundle imported by config_init
+│   │   │       └── README.md       # What the bundle is, how to regenerate it
+│   │   ├── management/commands/    # config_exporter.py, config_importer.py, config_init.py
 │   │   ├── post_consume.py         # RKC: shared post-consume hook runner (Re-run OCR, v1.7.6)
 │   │   ├── serialisers.py          # RKC: workflow email serializers, post_consume bulk method
 │   │   ├── signals/handlers.py     # RKC: SSO, webhooks, email action
@@ -134,7 +138,7 @@ docs/rkc/ (16 files)
   ├── ai-ocr.md                     — Processing: AI OCR post-consumption hook
   ├── post-consume-rerun.md         — Processing: Re-run OCR (post-consume script) from the UI
   ├── app-branding.md               — Branding: topbar logo, title, login page, SVG uploads
-  ├── config-export-import.md       — Config: instance-to-instance export/import
+  ├── config-export-import.md       — Config: export/import + reset to defaults
   ├── orphaned-files-recovery.md    — Troubleshooting: recovering missing/moved files
   ├── pdf-editor-restriction.md     — Security: PDF editor access control
   ├── global-saved-views.md         — Collaborative: shared views system

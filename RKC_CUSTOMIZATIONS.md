@@ -124,6 +124,9 @@ Bug fixes only get their own version entry when they address **upstream Paperles
 **Instance-to-Instance Configuration Export/Import** — Two management commands (`config_exporter`, `config_importer`) move the complete configuration (groups with their Django permissions, correspondents, tags, document types, storage paths, custom fields, saved views, workflows, mail accounts/rules, all UI Settings including default permissions, and the whole ApplicationConfiguration) between instances without documents. Users and SSO apps/tokens are excluded (per-instance) — group membership is not transferred, but groups themselves are imported; ownership and user references are remapped by username with graceful fallback. The importer is idempotent and safe on both empty and populated instances: records are matched by name (or field signature) and updated in place, with full PK remapping of foreign keys, many-to-many relations and embedded ids (filter-rule values, custom-field queries). Imported workflows and mail rules arrive **disabled** so they cannot fire or fetch mail before review (`--keep-enabled` preserves the exported state). Exported ids are **reused for newly created rows** (sequences realigned afterwards) so id-based tooling (`AI_OCR_TAG_ID` and friends) keeps working; disable with `--no-preserve-ids`. `--clear` wipes the target's existing configuration first (ORM-based, same transaction) when a clean match — including original ids — is wanted. Supports `--passphrase` encryption of mail secrets, `--dry-run`, `--owner` and `--ui-settings-user`.
 → [Details](docs/rkc/config-export-import.md)
 
+**Reset to the Default Configuration** — The `config_init` management command resets an instance to the configuration bundle shipped in `src/documents/config_exchange/defaults/default-config.zip`: the current groups, correspondents, tags, document types, storage paths, custom fields, saved views, workflows, mail accounts/rules and the `ApplicationConfiguration` singleton are deleted and replaced by the bundle's records in one transaction, while documents, users and their UI settings are untouched. It is the reviewed `--clear` import path, so workflows and mail rules keep the enabled state recorded in the bundle (force them off with `--disable-automations`), bundle ids are reused so id-based tooling keeps working, tags are detached from documents and groups arrive without members. Interactive confirmation (`reset`) unless `--no-input`; supports `--dry-run`, `--source`, `--passphrase`, `--owner`, `--ui-settings-user`, `--no-preserve-ids` and `--no-progress-bar`.
+→ [Details](docs/rkc/config-export-import.md)
+
 ### Troubleshooting & Debugging
 
 **SSO Debug Logging** — Verbose django-allauth debug logging via `PAPERLESS_DEBUG_SSO` without full DEBUG mode. Includes automatic UiSettings creation for new SSO users (post_save signal) to prevent login errors.
@@ -260,6 +263,17 @@ Complete reference with types and defaults. → [Full details](docs/rkc/environm
 
 ## Version History
 
+- **v1.7.7** — Reset to the default configuration: new `config_init` management
+  command (registered in Docker) applies the bundle shipped in
+  `src/documents/config_exchange/defaults/default-config.zip` through the
+  existing `config_importer --clear` engine — the instance's configuration is
+  deleted and replaced in one transaction while documents, users and their
+  `UiSettings` stay untouched. Workflows and mail rules keep the enabled state
+  recorded in the reviewed bundle (`--disable-automations` forces them off), ids
+  are reused so id-based tooling keeps working, and a typed confirmation guards
+  the wipe unless `--no-input` is given. New module
+  `documents/config_exchange/default_bundle.py`; bundle format and regeneration
+  documented in `docs/rkc/config-export-import.md`.
 - **v1.7.6** — Re-run OCR: a new **Re-run OCR** action in the document-detail
   Actions dropdown and in the document-list bulk Actions dropdown (directly below
   *Reprocess*) executes the configured `PAPERLESS_POST_CONSUME_SCRIPT` for
@@ -289,7 +303,6 @@ Complete reference with types and defaults. → [Full details](docs/rkc/environm
   `xlink:href` attributes are normalised, with scripts, event handlers and `javascript:` URIs
   still rejected. New `pngx-brand-logo` component, `themedSvgMarkup()` helper
   (`src-ui/src/app/utils/svg-theme.ts`) and shared `appLogoUrl()` helper.
-
 - **v1.7.4** — Absolute date+time in the document detail view: the **Notes** tab footer
   and the **History** tab render the full date and time of an entry
   (`customDate:'longDate'` + `customDate:'shortTime'`) instead of relative
@@ -406,7 +419,7 @@ Complete reference with types and defaults. → [Full details](docs/rkc/environm
 | [`docs/rkc/workflow-email.md`](docs/rkc/workflow-email.md) | Dynamic workflow email templates with Jinja2, HTML auto-detection, error tagging |
 | [`docs/rkc/bug-fixes.md`](docs/rkc/bug-fixes.md) | Webhook hostname fix, dashboard race condition, card date format, tooltip dark mode, pagination, text degradation fallback, malformed email From header |
 | [`docs/rkc/environment-variables.md`](docs/rkc/environment-variables.md) | Complete reference table of ALL RKC environment variables |
-| [`docs/rkc/config-export-import.md`](docs/rkc/config-export-import.md) | Instance-to-instance configuration export/import commands, merge semantics, options, limitations |
+| [`docs/rkc/config-export-import.md`](docs/rkc/config-export-import.md) | Configuration export/import commands, reset to the shipped defaults, merge semantics, options, limitations |
 
 ### Related Documentation
 

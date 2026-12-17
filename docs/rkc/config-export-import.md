@@ -3,8 +3,9 @@
 Move **all** paperless-ngx configuration — without documents — from one instance
 to another, including between instances that already contain data.
 
-Implemented as two management commands (`config_exporter`, `config_importer`)
-backed by `documents/config_exchange/`.
+Implemented as three management commands — `config_exporter`,
+`config_importer` and `config_init` (reset to the shipped default) — backed by
+`documents/config_exchange/`.
 
 ## What is exported
 
@@ -193,6 +194,69 @@ To see the mapping between names and current ids, e.g.:
 docker compose exec webserver python3 manage.py shell -c \
   "from documents.models import Tag; print(list(Tag.objects.values_list('name','id')))"
 ```
+
+## Resetting to the default configuration
+
+`config_init` applies the configuration bundle that ships with this build. The
+instance's current configuration is **deleted and replaced by the defaults in
+one transaction** — the same engine as `config_importer --clear`, driven by the
+version-controlled bundle in
+`src/documents/config_exchange/defaults/default-config.zip`.
+
+```bash
+# Pre-flight: validate the bundle and report, change nothing
+docker compose exec webserver config_init --dry-run
+
+# Reset (asks for typed confirmation: "reset")
+docker compose exec webserver config_init
+
+# Non-interactive (scripts, CI, remote shells without a tty)
+docker compose exec webserver config_init --no-input
+```
+
+| Option | Description |
+|--------|-------------|
+| `source` | Bundle to reset to (directory or `.zip`); defaults to the shipped bundle |
+| `--dry-run` | Validate, report and roll everything back |
+| `--no-input` | Skip the typed confirmation |
+| `--passphrase` | Passphrase, when the bundle's mail secrets are encrypted |
+| `--owner USERNAME` | Force a single owner on the configured objects |
+| `--ui-settings-user USERNAME` | Apply the bundle's UI settings to this user (default: match by username) |
+| `--no-preserve-ids` | Let the database assign new ids instead of the bundle's |
+| `--disable-automations` | Import workflows and mail rules disabled (default: keep the enabled state recorded in the bundle) |
+| `--no-progress-bar` | Suppress progress output |
+
+Unlike `config_importer`, imported workflows and mail rules keep the enabled
+state recorded in the bundle: the default bundle is reviewed together with the
+code, so it does not need the "disabled until reviewed" guard that protects an
+import of unknown provenance. Use `--disable-automations` when the reset output
+must not run anything by itself.
+
+The bundle also carries the `ApplicationConfiguration` singleton, so a reset
+re-applies the default app title, logo and saved-view ordering. For a regenerated
+bundle, set the mail account credentials afterwards — they are the ones stored
+in the bundle, which must stay free of real secrets because it is committed.
+
+Everything else behaves like `config_importer --clear`: users and their
+`UiSettings` are untouched, tags are detached from documents, groups are
+re-created without members, and the bundle's ids are reused so id-based tooling
+(`AI_OCR_TAG_ID` and friends) keeps working.
+
+### Regenerating the default bundle
+
+Export the configuration that should become the new default, then replace the
+file and commit it:
+
+```bash
+# On the reference instance
+docker compose exec webserver config_exporter ../export --zip --zip-name default-config
+
+# Copy export/default-config.zip into the source tree
+src/documents/config_exchange/defaults/default-config.zip
+```
+
+`export/` is git-ignored and Docker-ignored on purpose, so the bundle must be
+copied into `src/` for it to be committed and to reach the image.
 
 ## Examples
 
