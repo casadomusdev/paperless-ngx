@@ -285,7 +285,10 @@ Complete reference with types and defaults. → [Full details](docs/rkc/environm
   one Celery task per document (`run_post_consume_script_for_document`), same
   permission model as *Reprocess*. The action is hidden when no post-consume
   script is configured (`post_consume_script_configured` in the UiSettings
-  response). *Reprocess* is unchanged: it rebuilds the archive with the parser and
+  response). Both detail-page dropdown entries now use `@if` control flow: the
+  standalone document-detail component does not import `NgIf`, so the legacy
+  `*ngIf` used by the PDF Editor entry never resolved and the element was never
+  rendered. *Reprocess* is unchanged: it rebuilds the archive with the parser and
   does not run the hook.
 - **v1.7.5** — Application branding: the topbar brand logo is now `pngx-brand-logo`, painted
   from one theme palette (`--brand-backdrop` = the topbar's contrast text colour,

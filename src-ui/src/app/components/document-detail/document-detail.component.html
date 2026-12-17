@@ -55,9 +55,11 @@
       </button>
 
       <!-- RKC: Re-run the configured post-consume script (AI OCR) (v1.7.6) -->
-      <button *ngIf="postConsumeEnabled" ngbDropdownItem (click)="postConsume()" [disabled]="!userCanEdit || !userIsOwner">
-        <i-bs width="1em" height="1em" name="arrow-repeat"></i-bs>&nbsp;<span i18n>Re-run OCR</span>
-      </button>
+      @if (postConsumeEnabled) {
+        <button ngbDropdownItem (click)="postConsume()" [disabled]="!userCanEdit || !userIsOwner">
+          <i-bs width="1em" height="1em" name="arrow-repeat"></i-bs>&nbsp;<span i18n>Re-run OCR</span>
+        </button>
+      }
       <!-- /end RKC edit -->
 
       <button ngbDropdownItem (click)="printDocument()" [hidden]="useNativePdfViewer || isMobile">
@@ -70,10 +72,13 @@
 
       <!-- RKC: Conditionally hide PDF Editor for non-superusers based on env var setting
            When restriction is disabled (default), button shows for all users (original behavior).
-           When restriction is enabled, only superusers see the button. -->
-      <button *ngIf="!pdfEditorRestrictToSuperuser || userIsSuperuser" ngbDropdownItem (click)="editPdf()" [disabled]="!userCanEdit || originalContentRenderType !== ContentRenderType.PDF">
-        <i-bs name="pencil"></i-bs>&nbsp;<ng-container i18n>PDF Editor</ng-container>
-      </button>
+           When restriction is enabled, only superusers see the button.
+           Uses @if control flow: the component is standalone and does not import NgIf. -->
+      @if (!pdfEditorRestrictToSuperuser || userIsSuperuser) {
+        <button ngbDropdownItem (click)="editPdf()" [disabled]="!userCanEdit || originalContentRenderType !== ContentRenderType.PDF">
+          <i-bs name="pencil"></i-bs>&nbsp;<ng-container i18n>PDF Editor</ng-container>
+        </button>
+      }
       <!-- /end RKC edit -->
     </div>
   </div>

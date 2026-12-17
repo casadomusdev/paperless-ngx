@@ -47,6 +47,7 @@
 - [x] Tests: `tests/test_post_consume.py`, API bulk-edit test, both UI specs
 - [x] Docs: `docs/rkc/post-consume-rerun.md`, RKC_CUSTOMIZATIONS.md, STRUCTURE.md, TESTING.md
 - [x] `ast.parse` syntax check on all changed Python files + `tsc` syntax check on changed TS files
+- [x] Detail-page dropdown entries use `@if` (the component does not import `NgIf`) — also fixes the PDF Editor entry never rendering
 - [ ] Run Django + Jest suites (`uv sync` / `pnpm install` — waiting for go-ahead)
 
 ## App branding (v1.7.5) — SHIPPED
@@ -115,3 +116,4 @@
 - Consider `AI_OCR_FALLBACK_EXTRA_PARAMS` so Mistral-only params can be applied to non-"mistral"-named models.
 - Re-run OCR: a large bulk selection fires one Celery task per document with no throttle — consider a rate limit if AI OCR cost becomes a problem.
 - Re-run OCR: surface task failures as a websocket status/toast instead of worker-log only.
+- src-ui: consider `strictTemplates: true` so an unbound `*ngIf` in a standalone component fails the build instead of silently rendering nothing.

@@ -63,12 +63,18 @@ get pdfEditorRestrictToSuperuser(): boolean {
 **Template Condition** (`document-detail.component.html`):
 ```html
 <!-- RKC: Optionally hide PDF Editor menu item for non-superusers -->
-<button *ngIf="!pdfEditorRestrictToSuperuser || userIsSuperuser" ngbDropdownItem (click)="editPdf()"
-  [disabled]="!userCanEdit || originalContentRenderType !== ContentRenderType.PDF">
-  <i-bs name="pencil"></i-bs>&nbsp;<ng-container i18n>PDF Editor</ng-container>
-</button>
+@if (!pdfEditorRestrictToSuperuser || userIsSuperuser) {
+  <button ngbDropdownItem (click)="editPdf()"
+    [disabled]="!userCanEdit || originalContentRenderType !== ContentRenderType.PDF">
+    <i-bs name="pencil"></i-bs>&nbsp;<ng-container i18n>PDF Editor</ng-container>
+  </button>
+}
 <!-- /end RKC edit -->
 ```
+
+The component is standalone and does not import `NgIf`, so conditional blocks in
+this template must use the built-in `@if` control flow — a legacy `*ngIf` never
+resolves and the element is never rendered.
 
 ## Testing
 

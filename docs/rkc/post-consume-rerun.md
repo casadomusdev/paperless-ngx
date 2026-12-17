@@ -35,6 +35,10 @@ The entry is only rendered when a post-consume script is configured. The
 backend reports that with `post_consume_script_configured` in the UiSettings
 response, which the UI mirrors as `SETTINGS_KEYS.POST_CONSUME_SCRIPT_CONFIGURED`.
 
+Both entries use the built-in `@if` control flow. The document-detail component
+is standalone and does not import `NgIf`, so a legacy `*ngIf` never resolves
+there and the element is never rendered.
+
 Both entry points ask for confirmation first, because the script may replace
 the document's content.
 
