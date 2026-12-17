@@ -2,12 +2,19 @@
 """
 AI OCR Post-Consumption Script for paperless-ngx.
 
-Minimal script that calls the casabot-processor document-ai API endpoint.
-All OCR logic (quality detection, fallback, rasterization) lives in CBP.
+Minimal script that forwards the consumed document to the casabot-processor
+document-ai endpoint. It makes no decisions of its own: every document type
+(e-mail, text, archive, image, PDF) is handed to the process, which decides what
+to do and always sets its finished tag. All OCR logic (quality detection,
+fallback, rasterization, skipping) lives in CBP.
 
 Configuration (set in your Docker Compose environment / .env):
 
-  CBP_URL                   - Casabot Processor URL, e.g. "http://processor:3000"
+  CBP_URL                   - Casabot Processor URL as reachable from THIS container:
+                              use the processor container's name (or its compose service
+                              name) on a network shared with paperless, e.g.
+                              "http://casabot-processor:3000". A bare service name only
+                              resolves inside its own compose project.
   CBP_AUTH_TOKEN            - CBP authentication token
   CBP_DOCAI_PROFILE         - OCR profile to use (default: "standard")
   CBP_DOCAI_DEBUG           - Set to "true" to skip document update and print OCR output
@@ -15,7 +22,8 @@ Configuration (set in your Docker Compose environment / .env):
 Injected by paperless-ngx automatically:
 
   DOCUMENT_ID               - Database ID of the consumed document
-  DOCUMENT_MIME_TYPE        - MIME type of the document (e.g. "application/pdf")
+
+The endpoint answers {"jobId": "...", "result": {...}}; this script unwraps it.
 
 Usage with paperless-ngx:
   PAPERLESS_POST_CONSUME_SCRIPT=/path/to/ai-ocr-post-consume.py
@@ -35,7 +43,6 @@ def main():
     profile = os.getenv('CBP_DOCAI_PROFILE', '')
     debug = os.getenv('CBP_DOCAI_DEBUG', 'false').lower() == 'true'
     document_id = os.getenv('DOCUMENT_ID', '')
-    doc_mime = os.getenv('DOCUMENT_MIME_TYPE', '').lower().strip()
 
     # Validate required config
     if not cbp_url or not cbp_token:
@@ -46,17 +53,10 @@ def main():
         print('AI OCR: No DOCUMENT_ID — skipping', flush=True)
         sys.exit(0)
 
-    # Skip documents that cannot be OCR'd (e-mails, plain text, archives, audio/video).
-    # Exiting 0 keeps paperless-ngx from failing the whole consume task; CBP skips the same
-    # documents from their bytes, so this is only the cheap early exit.
-    if doc_mime.startswith(('message/', 'text/', 'audio/', 'video/')) or doc_mime in (
-        'application/zip',
-        'application/x-7z-compressed',
-        'application/x-rar-compressed',
-        'application/gzip',
-    ):
-        print(f'AI OCR: Skipping non-OCR document (MIME type: {doc_mime})', flush=True)
-        sys.exit(0)
+    # No document-type decisions here: the proxy forwards EVERY document and the
+    # document-ai process decides what to do (e-mail, text, archive, icon-sized image,
+    # not a PDF at all). That is also what guarantees the finished tag is set for every
+    # document — a pre-skip in this script would leave downstream workflows waiting.
 
     # Build request
     payload = {
@@ -89,13 +89,31 @@ def main():
         print(f'AI OCR: HTTP {exc.code} — {body[:500]}', flush=True)
         sys.exit(1)
     except urllib.error.URLError as exc:
-        print(f'AI OCR: Connection error — {exc.reason}', flush=True)
+        reason = getattr(exc, 'reason', exc)
+        print(f'AI OCR: Cannot reach CBP at {cbp_url} — {reason}', flush=True)
+        print(
+            'AI OCR: CBP_URL must name the processor container (or its compose service '
+            'name) on a network shared with this paperless container. Check which '
+            'networks each container is on, and test http://<name>:3000/health from here.',
+            flush=True,
+        )
         sys.exit(1)
     except Exception as exc:
         print(f'AI OCR: Error — {exc}', flush=True)
         sys.exit(1)
 
-    # Print result
+    # The endpoint answers {"jobId": "...", "result": {...}} — unwrap it. A flat
+    # result object is accepted as well, so a shape mismatch can never look like a
+    # failed run (that is exactly how it looked before this line existed).
+    if isinstance(result, dict) and isinstance(result.get('result'), dict):
+        result = result['result']
+
+    # Print result. A skip is a soft no-op (feature off, icon-sized input, not an OCR
+    # input) — exiting 0 keeps the consume task green, exactly like the in-instance hook.
+    if result.get('skipped'):
+        print(f"AI OCR: Skipped — {result.get('skipReason', 'no reason given')}", flush=True)
+        sys.exit(0)
+
     if result.get('success'):
         pages = result.get('pages', 0)
         chars = result.get('contentLength', 0)
@@ -110,7 +128,7 @@ def main():
             print(result['content'], flush=True)
             print('─' * 72, flush=True)
     else:
-        error = result.get('error', 'Unknown error')
+        error = result.get('error') or f'unexpected response (keys: {sorted(result)})'
         print(f'AI OCR: Failed — {error}', flush=True)
         sys.exit(1)
 
