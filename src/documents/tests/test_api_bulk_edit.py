@@ -422,6 +422,33 @@ class TestBulkEditAPI(DirectoriesMixin, APITestCase):
         self.assertEqual(args[0], [self.doc1.id])
         self.assertEqual(len(kwargs), 0)
 
+    # RKC: Re-run OCR bulk action (v1.7.6)
+    @mock.patch("documents.tasks.run_post_consume_script_for_document.delay")
+    def test_api_post_consume(self, m):
+        """
+        GIVEN:
+            - Two existing documents
+        WHEN:
+            - The post_consume bulk action is requested
+        THEN:
+            - The post-consume task is queued for each document
+        """
+        response = self.client.post(
+            "/api/documents/bulk_edit/",
+            json.dumps(
+                {
+                    "documents": [self.doc1.id, self.doc2.id],
+                    "method": "post_consume",
+                    "parameters": {},
+                },
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["result"], "OK")
+        self.assertEqual(m.call_count, 2)
+    # /end RKC edit
+
     @mock.patch("documents.serialisers.bulk_edit.set_storage_path")
     def test_api_set_storage_path(self, m):
         """

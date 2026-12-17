@@ -91,6 +91,9 @@ export const SETTINGS_KEYS = {
   // RKC: SMTP environment variable configuration indicator (v1.1.0+)
   SMTP_ENV_CONFIGURED: 'smtp_env_configured',
   // /end RKC edit
+  // RKC: Post-consume script availability for the "Re-run OCR" action (v1.7.6)
+  POST_CONSUME_SCRIPT_CONFIGURED: 'post_consume_script_configured',
+  // /end RKC edit
   // RKC: Mail custom field names for dialog pre-fill (v1.3.0)
   MAIL_CF_FIELD_NAMES: 'mail_cf_field_names',
   // /end RKC edit
@@ -305,6 +308,13 @@ export const SETTINGS: UiSetting[] = [
   // RKC: SMTP environment variable configuration indicator (v1.1.0+)
   {
     key: SETTINGS_KEYS.SMTP_ENV_CONFIGURED,
+    type: 'boolean',
+    default: false,
+  },
+  // /end RKC edit
+  // RKC: Post-consume script availability for the "Re-run OCR" action (v1.7.6)
+  {
+    key: SETTINGS_KEYS.POST_CONSUME_SCRIPT_CONFIGURED,
     type: 'boolean',
     default: false,
   },

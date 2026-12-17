@@ -709,6 +709,41 @@ describe('DocumentDetailComponent', () => {
     expect(modalCloseSpy).not.toHaveBeenCalled()
   })
 
+  // RKC: Re-run OCR action (v1.7.6)
+  it('should support re-run ocr, confirm and close modal after started', () => {
+    initNormally()
+    jest.spyOn(settingsService, 'get').mockReturnValue(true)
+    const bulkEditSpy = jest.spyOn(documentService, 'bulkEdit')
+    bulkEditSpy.mockReturnValue(of(true))
+    let openModal: NgbModalRef
+    modalService.activeInstances.subscribe((modal) => (openModal = modal[0]))
+    const modalSpy = jest.spyOn(modalService, 'open')
+    const toastSpy = jest.spyOn(toastService, 'showInfo')
+    expect(component.postConsumeEnabled).toBeTruthy()
+    component.postConsume()
+    const modalCloseSpy = jest.spyOn(openModal, 'close')
+    openModal.componentInstance.confirmClicked.next()
+    expect(bulkEditSpy).toHaveBeenCalledWith([doc.id], 'post_consume', {})
+    expect(modalSpy).toHaveBeenCalled()
+    expect(toastSpy).toHaveBeenCalled()
+    expect(modalCloseSpy).toHaveBeenCalled()
+  })
+
+  it('should show error if re-run ocr call fails', () => {
+    initNormally()
+    const bulkEditSpy = jest.spyOn(documentService, 'bulkEdit')
+    let openModal: NgbModalRef
+    modalService.activeInstances.subscribe((modal) => (openModal = modal[0]))
+    const toastSpy = jest.spyOn(toastService, 'showError')
+    component.postConsume()
+    const modalCloseSpy = jest.spyOn(openModal, 'close')
+    bulkEditSpy.mockReturnValue(throwError(() => new Error('error occurred')))
+    openModal.componentInstance.confirmClicked.next()
+    expect(toastSpy).toHaveBeenCalled()
+    expect(modalCloseSpy).not.toHaveBeenCalled()
+  })
+  // /end RKC edit
+
   it('should support next doc', () => {
     initNormally()
     const serviceSpy = jest.spyOn(documentListViewService, 'getNext')

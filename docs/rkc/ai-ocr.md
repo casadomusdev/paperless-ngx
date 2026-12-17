@@ -380,8 +380,14 @@ AI OCR [ 28.2s]: Rasterized result is better (garbage: 0% vs 45%) — using it
 
 ## Re-running AI OCR on Existing Documents
 
+The same job is available in the UI: the **Re-run OCR** action in the document
+detail Actions dropdown (or the documents list bulk Actions) executes the
+configured post-consume script for existing documents — see
+[`post-consume-rerun.md`](post-consume-rerun.md). No docker exec or API token
+required.
+
 The `ai_ocr_rerun.py` script re-processes a document that already exists in
-paperless.  It downloads the archived PDF (or falls back to the original if
+paperless from the command line.  It downloads the archived PDF (or falls back to the original if
 no archive exists), runs the AI OCR pipeline, and updates the document.
 
 ### Regular mode — update the document

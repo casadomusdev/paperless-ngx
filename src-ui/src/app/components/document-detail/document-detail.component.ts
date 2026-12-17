@@ -1053,6 +1053,46 @@ export class DocumentDetailComponent
     })
   }
 
+  // RKC: Re-run the configured post-consume script (AI OCR) for this document (v1.7.6)
+  get postConsumeEnabled(): boolean {
+    return this.settings.get(SETTINGS_KEYS.POST_CONSUME_SCRIPT_CONFIGURED)
+  }
+
+  postConsume() {
+    let modal = this.modalService.open(ConfirmDialogComponent, {
+      backdrop: 'static',
+    })
+    modal.componentInstance.title = $localize`Re-run OCR confirm`
+    modal.componentInstance.messageBold = $localize`The configured post-consume script will be re-run for this document.`
+    modal.componentInstance.message = $localize`The script replaces the document's content with its own output. Unlike "Reprocess", the archive file is not re-created.`
+    modal.componentInstance.btnCaption = $localize`Proceed`
+    modal.componentInstance.confirmClicked.subscribe(() => {
+      modal.componentInstance.buttonsEnabled = false
+      this.documentsService
+        .bulkEdit([this.document.id], 'post_consume', {})
+        .subscribe({
+          next: () => {
+            this.toastService.showInfo(
+              $localize`Re-run OCR for "${this.document.title}" will begin in the background. Close and re-open or reload this document after the operation has completed to see new content.`
+            )
+            if (modal) {
+              modal.close()
+            }
+          },
+          error: (error) => {
+            if (modal) {
+              modal.componentInstance.buttonsEnabled = true
+            }
+            this.toastService.showError(
+              $localize`Error executing operation`,
+              error
+            )
+          },
+        })
+    })
+  }
+  // /end RKC edit
+
   download(original: boolean = false) {
     this.downloading = true
     const downloadUrl = this.documentsService.getDownloadUrl(

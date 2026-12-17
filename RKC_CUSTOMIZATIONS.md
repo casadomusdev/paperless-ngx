@@ -103,6 +103,9 @@ Bug fixes only get their own version entry when they address **upstream Paperles
 **AI OCR via Post-Consumption Script** — Replaces Tesseract OCR output with higher-quality text from an AI OCR provider (Mistral OCR, Azure Document Intelligence, or any LiteLLM-compatible OCR model) without modifying the paperless-ngx source code. Implemented as a `PAPERLESS_POST_CONSUME_SCRIPT` hook — zero changes to paperless-ngx itself. Sends the archived PDF as a base64 data URL to LiteLLM's `/v1/ocr` endpoint (native endpoint, not the Mistral pass-through, so cost tracking works). The `content` field is overwritten via `PATCH /api/documents/{id}/`; the search index auto-updates. Processes all document types including email documents (`message/rfc822`) — the Gotenberg-generated archive PDF is sent through the same OCR pipeline as any other document, producing high-quality text extraction where Tesseract alone often fails. Includes automatic retry with exponential backoff (configurable via `AI_OCR_MAX_RETRIES` / `AI_OCR_RETRY_DELAY`) for transient failures and empty responses. OCR quality detection with rasterization fallback for degraded output. Icon-sized images are skipped up front via a geometry pre-flight check (they are still stored as documents, just not AI-OCRed). Disabled by default via `AI_OCR_ENABLED`.
 → [Details](docs/rkc/ai-ocr.md)
 
+**Re-run OCR (post-consume script) on existing documents** — A **Re-run OCR** action in the document-detail Actions dropdown and in the document-list bulk Actions dropdown (directly below *Reprocess*) executes the configured `PAPERLESS_POST_CONSUME_SCRIPT` for already-consumed documents. The hook contract is shared with the consumption pipeline (`src/documents/post_consume.py`), so the script receives the identical argument list and `DOCUMENT_*` environment as during a normal consumption; the archive PDF, thumbnail, metadata, tags and permissions are left untouched. Implemented as the `post_consume` bulk-edit method (`POST /api/documents/bulk_edit/`), one Celery task per document, with the same permission model as *Reprocess*. The action is hidden when no post-consume script is configured (`post_consume_script_configured` in the UiSettings response). Reprocess keeps its upstream behaviour — it rebuilds the archive with the parser and does not run the hook.
+→ [Details](docs/rkc/post-consume-rerun.md)
+
 **Duplicate Document Re-Add** — When a duplicate is detected during consumption, the existing document's `added` date is reset so it surfaces in the inbox again. Uses two-tier deduplication: MD5 checksum for binary-identical files (PDFs, images) and Mail UID custom field lookup for EML documents whose byte representation varies across fetches. Supports optional tagging, informational notes with source context (mail metadata or source type), and trashed document handling (restore-readd-optionally-retrash). Disabled by default.
 → [Details](docs/rkc/duplicate-readd.md)
 
@@ -257,6 +260,19 @@ Complete reference with types and defaults. → [Full details](docs/rkc/environm
 
 ## Version History
 
+- **v1.7.6** — Re-run OCR: a new **Re-run OCR** action in the document-detail
+  Actions dropdown and in the document-list bulk Actions dropdown (directly below
+  *Reprocess*) executes the configured `PAPERLESS_POST_CONSUME_SCRIPT` for
+  existing documents. The hook invocation (8 positional arguments + `DOCUMENT_*`
+  environment) is extracted into `src/documents/post_consume.py` and shared with
+  the consumption pipeline, so a re-run matches a normal consumption exactly;
+  the archive file, thumbnail, metadata, tags and permissions are left untouched.
+  Exposed as the `post_consume` bulk-edit method (`POST /api/documents/bulk_edit/`),
+  one Celery task per document (`run_post_consume_script_for_document`), same
+  permission model as *Reprocess*. The action is hidden when no post-consume
+  script is configured (`post_consume_script_configured` in the UiSettings
+  response). *Reprocess* is unchanged: it rebuilds the archive with the parser and
+  does not run the hook.
 - **v1.7.5** — Application branding: the topbar brand logo is now `pngx-brand-logo`, painted
   from one theme palette (`--brand-backdrop` = the topbar's contrast text colour,
   `--brand-ink` = the theme colour). An uploaded SVG is fetched and rebuilt from a whitelist
@@ -273,6 +289,7 @@ Complete reference with types and defaults. → [Full details](docs/rkc/environm
   `xlink:href` attributes are normalised, with scripts, event handlers and `javascript:` URIs
   still rejected. New `pngx-brand-logo` component, `themedSvgMarkup()` helper
   (`src-ui/src/app/utils/svg-theme.ts`) and shared `appLogoUrl()` helper.
+
 - **v1.7.4** — Absolute date+time in the document detail view: the **Notes** tab footer
   and the **History** tab render the full date and time of an entry
   (`customDate:'longDate'` + `customDate:'shortTime'`) instead of relative
@@ -358,7 +375,7 @@ Complete reference with types and defaults. → [Full details](docs/rkc/environm
 ### When Upgrading Paperless-ngx
 
 1. **Search for `RKC:` markers** before applying updates — all custom code is tagged
-2. **Review key files**: `src/documents/views.py`, `src/documents/signals/handlers.py`, `src/documents/consumer.py`, `src/paperless/validators.py`, `src/paperless_mail/mail.py`, `src/paperless_mail/mail_oauth.py`, `src/paperless_mail/mail_graph.py`, `src/paperless_mail/mail_graph_retrieval.py`, `src/paperless_mail/parsers.py`, `src/paperless_mail/eml_parsing.py`, `src-ui/src/app/components/app-frame/app-frame.component.html`, `src-ui/src/app/components/common/logo/`
+2. **Review key files**: `src/documents/views.py`, `src/documents/signals/handlers.py`, `src/documents/consumer.py`, `src/documents/post_consume.py`, `src/paperless/validators.py`, `src/paperless_mail/mail.py`, `src/paperless_mail/mail_oauth.py`, `src/paperless_mail/mail_graph.py`, `src/paperless_mail/mail_graph_retrieval.py`, `src/paperless_mail/parsers.py`, `src/paperless_mail/eml_parsing.py`, `src-ui/src/app/components/app-frame/app-frame.component.html`, `src-ui/src/app/components/common/logo/`
 3. **Test customizations** after upgrade (PDF editor, saved views, mail system, workflow emails)
 4. **Update this documentation** if customizations change
 
@@ -382,6 +399,7 @@ Complete reference with types and defaults. → [Full details](docs/rkc/environm
 | [`docs/rkc/sso-debug.md`](docs/rkc/sso-debug.md) | SSO debug logging, UiSettings auto-creation for SSO users |
 | [`docs/rkc/custom-field-filters.md`](docs/rkc/custom-field-filters.md) | Filter buttons on document detail page + card views, field name display |
 | [`docs/rkc/ai-ocr.md`](docs/rkc/ai-ocr.md) | AI OCR post-consumption hook — LiteLLM `/v1/ocr`, Mistral/Azure providers, cost tracking, Docker Compose setup |
+| [`docs/rkc/post-consume-rerun.md`](docs/rkc/post-consume-rerun.md) | Re-run OCR — re-running the post-consume script from the UI, hook contract, bulk-edit API, permissions, limits |
 | [`docs/rkc/orphaned-files-recovery.md`](docs/rkc/orphaned-files-recovery.md) | Troubleshooting: recovering documents with missing/moved files |
 | [`docs/rkc/duplicate-readd.md`](docs/rkc/duplicate-readd.md) | Duplicate document re-add with tagging, notes, trash handling |
 | [`docs/rkc/mail-system.md`](docs/rkc/mail-system.md) | Universal SMTP, Graph API, multi-mailbox, OAuth2, connection pooling, smart correspondents, metadata, processed mail UI |

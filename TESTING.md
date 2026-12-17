@@ -46,6 +46,38 @@ Covered:
 - Source image preferred over the archive; archive used when no source exists.
 - Both checks disabled (`min_px=0`, `min_bytes=0`) never skips.
 
+## Re-run OCR (post-consume script) — Django tests
+
+The shared hook runner (`src/documents/post_consume.py`), its Celery task and the
+bulk-edit method are covered by Django tests. They need the app environment
+(`uv sync` from `src/`).
+
+```bash
+# From the repo root (pytest config lives in pyproject.toml)
+uv run pytest src/documents/tests/test_post_consume.py -v
+uv run pytest src/documents/tests/test_api_bulk_edit.py -k post_consume -v
+uv run pytest src/documents/tests/test_consumer.py -k post_consume -v  # refactor guard
+```
+
+Covered: unconfigured script (no-op), missing script, argv/environment parity
+with the consumption hook (incl. `DOCUMENT_MIME_TYPE` and `TASK_ID`), wrapped
+execution failures, and the task logging/re-raising behaviour.
+
+### Manual test scenarios
+
+1. **Script configured** — open a document, Actions → *Re-run OCR*, confirm.
+   Worker log shows `Executing post-consume script …`; the document content is
+   refreshed by the script; the archive download and thumbnail are unchanged.
+2. **Bulk** — select 2–3 documents in the list, Actions → *Re-run OCR*, confirm.
+   One Celery task per document.
+3. **Script not configured** — with `PAPERLESS_POST_CONSUME_SCRIPT` unset, the
+   action is absent from both dropdowns.
+4. **Foreign document** — as a user without `change_document` on the document,
+   the API answers `403 Insufficient permissions`.
+5. **Comparison** — Actions → *Reprocess* still rebuilds the archive file with the
+   parser (Tesseract) and does not run the hook; *Re-run OCR* does not touch the
+   archive.
+
 ## Syntax / import check
 
 ```bash

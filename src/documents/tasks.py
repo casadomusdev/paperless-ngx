@@ -50,6 +50,10 @@ from documents.plugins.base import ConsumeTaskPlugin
 from documents.plugins.base import ProgressManager
 from documents.plugins.base import StopConsumeTaskError
 from documents.plugins.helpers import ProgressStatusOptions
+# RKC: Re-run the post-consume hook for an existing document (v1.7.6)
+from documents.post_consume import PostConsumeScriptError
+from documents.post_consume import run_post_consume_script
+# /end RKC edit
 from documents.sanity_checker import SanityCheckFailedException
 from documents.signals import document_updated
 from documents.signals.handlers import cleanup_document_deletion
@@ -349,6 +353,34 @@ def update_document_content_maybe_archive_file(document_id):
         )
     finally:
         parser.cleanup()
+
+
+@shared_task
+def run_post_consume_script_for_document(document_id: int) -> None:
+    """
+    Re-runs the configured post-consume script for an existing document.
+
+    Unlike reprocessing, neither the archive file nor the stored content is
+    rebuilt first; the script alone decides what it changes.
+    """
+    # RKC: "Re-run OCR" action for an existing document (v1.7.6)
+    document = Document.objects.get(id=document_id)
+    task_id = getattr(run_post_consume_script_for_document.request, "id", None) or ""
+
+    try:
+        ran = run_post_consume_script(document, task_id=task_id, logger=logger)
+    except PostConsumeScriptError as e:
+        logger.error(
+            f"Post-consume script failed for document {document_id}: {e}",
+            exc_info=True,
+        )
+        raise
+
+    if not ran:
+        logger.info(
+            f"No post-consume script configured, skipping document {document_id}",
+        )
+    # /end RKC edit
 
 
 @shared_task

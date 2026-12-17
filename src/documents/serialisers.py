@@ -1400,6 +1400,9 @@ class BulkEditSerializer(
             "modify_custom_fields",
             "delete",
             "reprocess",
+            # RKC: Re-run the configured post-consume script (v1.7.6)
+            "post_consume",
+            # /end RKC edit
             "set_permissions",
             "rotate",
             "merge",
@@ -1469,6 +1472,10 @@ class BulkEditSerializer(
             return bulk_edit.delete
         elif method == "redo_ocr" or method == "reprocess":
             return bulk_edit.reprocess
+        # RKC: Re-run the configured post-consume script (v1.7.6)
+        elif method == "post_consume":
+            return bulk_edit.post_consume
+        # /end RKC edit
         elif method == "set_permissions":
             return bulk_edit.set_permissions
         elif method == "rotate":

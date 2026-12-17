@@ -2589,6 +2589,13 @@ class UiSettingsView(GenericAPIView):
         }
         # /end RKC edit
 
+        # RKC: Tell the frontend whether a post-consume script is configured so the
+        # "Re-run OCR" action can be hidden when there is nothing to run (v1.7.6)
+        ui_settings["post_consume_script_configured"] = bool(
+            settings.POST_CONSUME_SCRIPT,
+        )
+        # /end RKC edit
+
         user_resp = {
             "id": user.id,
             "username": user.username,

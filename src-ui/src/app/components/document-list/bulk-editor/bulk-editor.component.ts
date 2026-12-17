@@ -804,6 +804,28 @@ export class BulkEditorComponent
       })
   }
 
+  // RKC: Re-run the configured post-consume script (AI OCR) for the selection (v1.7.6)
+  public get postConsumeEnabled(): boolean {
+    return this.settings.get(SETTINGS_KEYS.POST_CONSUME_SCRIPT_CONFIGURED)
+  }
+
+  postConsumeSelected() {
+    let modal = this.modalService.open(ConfirmDialogComponent, {
+      backdrop: 'static',
+    })
+    modal.componentInstance.title = $localize`Re-run OCR confirm`
+    modal.componentInstance.messageBold = $localize`This will re-run the configured post-consume script for ${this.list.selected.size} selected document(s).`
+    modal.componentInstance.message = $localize`The script replaces each document's content with its own output. Unlike "Reprocess", the archive files are not re-created.`
+    modal.componentInstance.btnCaption = $localize`Proceed`
+    modal.componentInstance.confirmClicked
+      .pipe(takeUntil(this.unsubscribeNotifier))
+      .subscribe(() => {
+        modal.componentInstance.buttonsEnabled = false
+        this.executeBulkOperation(modal, 'post_consume', {})
+      })
+  }
+  // /end RKC edit
+
   setPermissions() {
     let modal = this.modalService.open(PermissionsDialogComponent, {
       backdrop: 'static',

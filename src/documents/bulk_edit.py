@@ -30,6 +30,9 @@ from documents.permissions import set_permissions_for_object
 from documents.plugins.helpers import DocumentsStatusManager
 from documents.tasks import bulk_update_documents
 from documents.tasks import consume_file
+# RKC: Re-run the post-consume hook for existing documents (v1.7.6)
+from documents.tasks import run_post_consume_script_for_document
+# /end RKC edit
 from documents.tasks import update_document_content_maybe_archive_file
 
 if TYPE_CHECKING:
@@ -301,6 +304,17 @@ def reprocess(doc_ids: list[int]) -> Literal["OK"]:
         )
 
     return "OK"
+
+
+# RKC: Re-run the configured post-consume script for existing documents (v1.7.6)
+def post_consume(doc_ids: list[int]) -> Literal["OK"]:
+    for document_id in doc_ids:
+        run_post_consume_script_for_document.delay(
+            document_id=document_id,
+        )
+
+    return "OK"
+# /end RKC edit
 
 
 def set_permissions(

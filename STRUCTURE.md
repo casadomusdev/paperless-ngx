@@ -58,7 +58,8 @@ paperless-ngx/
 │   │   │   ├── importer.py         # ConfigImporter loader/orchestrator (idempotent merge)
 │   │   │   └── strategies.py       # MergeStrategyMixin (upsert/signature/children/...)
 │   │   ├── management/commands/    # config_exporter.py, config_importer.py (NEW)
-│   │   ├── serialisers.py          # RKC: workflow email serializers
+│   │   ├── post_consume.py         # RKC: shared post-consume hook runner (Re-run OCR, v1.7.6)
+│   │   ├── serialisers.py          # RKC: workflow email serializers, post_consume bulk method
 │   │   ├── signals/handlers.py     # RKC: SSO, webhooks, email action
 │   │   ├── data_models.py          # RKC: ConsumableDocument metadata fields
 │   │   ├── templating/             # RKC: Jinja2 custom field context
@@ -129,8 +130,9 @@ RKC_CUSTOMIZATIONS.md (232 lines)
   ├── Maintenance Notes
   └── Links to detailed docs ↓
 
-docs/rkc/ (15 files)
+docs/rkc/ (16 files)
   ├── ai-ocr.md                     — Processing: AI OCR post-consumption hook
+  ├── post-consume-rerun.md         — Processing: Re-run OCR (post-consume script) from the UI
   ├── app-branding.md               — Branding: topbar logo, title, login page, SVG uploads
   ├── config-export-import.md       — Config: instance-to-instance export/import
   ├── orphaned-files-recovery.md    — Troubleshooting: recovering missing/moved files

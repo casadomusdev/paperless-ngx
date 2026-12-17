@@ -14,7 +14,6 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 from filelock import FileLock
-from rest_framework.reverse import reverse
 
 from documents.classifier import load_classifier
 from documents.data_models import ConsumableDocument
@@ -44,6 +43,11 @@ from documents.plugins.base import NoSetupPluginMixin
 from documents.plugins.base import StopConsumeTaskError
 from documents.plugins.helpers import ProgressManager
 from documents.plugins.helpers import ProgressStatusOptions
+# RKC: Post-consume hook invocation shared with the "Re-run OCR" action (v1.7.6)
+from documents.post_consume import PostConsumeScriptFailed
+from documents.post_consume import PostConsumeScriptNotFound
+from documents.post_consume import run_post_consume_script as run_post_consume_script_hook
+# /end RKC edit
 from documents.signals import document_consumption_finished
 from documents.signals import document_consumption_started
 from documents.signals.handlers import run_workflows
@@ -354,83 +358,30 @@ class ConsumerPlugin(
 
     def run_post_consume_script(self, document: Document):
         """
-        If one is configured and exists, run the pre-consume script and
+        If one is configured and exists, run the post-consume script and
         handle its output and/or errors
         """
-        if not settings.POST_CONSUME_SCRIPT:
-            return
-
-        if not Path(settings.POST_CONSUME_SCRIPT).is_file():
+        # RKC: The hook contract lives in documents.post_consume so the UI
+        # "Re-run OCR" action invokes it identically (v1.7.6)
+        try:
+            run_post_consume_script_hook(
+                document,
+                task_id=self.task_id or "",
+                logger=self.log,
+            )
+        except PostConsumeScriptNotFound as e:
             self._fail(
                 ConsumerStatusShortMessage.POST_CONSUME_SCRIPT_NOT_FOUND,
-                f"Configured post-consume script "
-                f"{settings.POST_CONSUME_SCRIPT} does not exist.",
+                str(e),
             )
-
-        self.log.info(
-            f"Executing post-consume script {settings.POST_CONSUME_SCRIPT}",
-        )
-
-        script_env = os.environ.copy()
-
-        script_env["DOCUMENT_ID"] = str(document.pk)
-        script_env["DOCUMENT_TYPE"] = str(document.document_type)
-        script_env["DOCUMENT_CREATED"] = str(document.created)
-        script_env["DOCUMENT_MODIFIED"] = str(document.modified)
-        script_env["DOCUMENT_ADDED"] = str(document.added)
-        script_env["DOCUMENT_FILE_NAME"] = document.get_public_filename()
-        script_env["DOCUMENT_SOURCE_PATH"] = os.path.normpath(document.source_path)
-        script_env["DOCUMENT_ARCHIVE_PATH"] = os.path.normpath(
-            str(document.archive_path),
-        )
-        script_env["DOCUMENT_THUMBNAIL_PATH"] = os.path.normpath(
-            document.thumbnail_path,
-        )
-        script_env["DOCUMENT_DOWNLOAD_URL"] = reverse(
-            "document-download",
-            kwargs={"pk": document.pk},
-        )
-        script_env["DOCUMENT_THUMBNAIL_URL"] = reverse(
-            "document-thumb",
-            kwargs={"pk": document.pk},
-        )
-        script_env["DOCUMENT_OWNER"] = (
-            document.owner.get_username() if document.owner else ""
-        )
-        script_env["DOCUMENT_CORRESPONDENT"] = str(document.correspondent)
-        script_env["DOCUMENT_TAGS"] = str(
-            ",".join(document.tags.all().values_list("name", flat=True)),
-        )
-        script_env["DOCUMENT_ORIGINAL_FILENAME"] = str(document.original_filename)
-        # RKC: Pass document MIME type so post-consume scripts can filter by type (v1.2.5)
-        script_env["DOCUMENT_MIME_TYPE"] = document.mime_type or ""
-        # /end RKC edit
-        script_env["TASK_ID"] = self.task_id or ""
-
-        try:
-            run_subprocess(
-                [
-                    settings.POST_CONSUME_SCRIPT,
-                    str(document.pk),
-                    document.get_public_filename(),
-                    os.path.normpath(document.source_path),
-                    os.path.normpath(document.thumbnail_path),
-                    reverse("document-download", kwargs={"pk": document.pk}),
-                    reverse("document-thumb", kwargs={"pk": document.pk}),
-                    str(document.correspondent),
-                    str(",".join(document.tags.all().values_list("name", flat=True))),
-                ],
-                script_env,
-                self.log,
-            )
-
-        except Exception as e:
+        except PostConsumeScriptFailed as e:
             self._fail(
                 ConsumerStatusShortMessage.POST_CONSUME_SCRIPT_ERROR,
-                f"Error while executing post-consume script: {e}",
+                str(e),
                 exc_info=True,
                 exception=e,
             )
+        # /end RKC edit
 
     def run(self) -> str:
         """

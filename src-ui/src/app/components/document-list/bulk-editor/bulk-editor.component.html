@@ -90,6 +90,13 @@
           <button ngbDropdownItem (click)="reprocessSelected()" [disabled]="!userCanEditAll && !userCanEditAll">
             <i-bs name="body-text"></i-bs>&nbsp;<ng-container i18n>Reprocess</ng-container>
           </button>
+          <!-- RKC: Re-run the configured post-consume script (AI OCR) (v1.7.6) -->
+          @if (postConsumeEnabled) {
+            <button ngbDropdownItem (click)="postConsumeSelected()" [disabled]="!userCanEditAll">
+              <i-bs name="arrow-repeat"></i-bs>&nbsp;<ng-container i18n>Re-run OCR</ng-container>
+            </button>
+          }
+          <!-- /end RKC edit -->
           <button ngbDropdownItem (click)="rotateSelected()" [disabled]="!userOwnsAll && !userCanEditAll">
             <i-bs name="arrow-clockwise"></i-bs>&nbsp;<ng-container i18n>Rotate</ng-container>
           </button>

@@ -1,5 +1,17 @@
 # TODO
 
+## Re-run OCR / post-consume from the UI (v1.7.6) — SHIPPED
+- [x] `src/documents/post_consume.py` — shared argv/env builder + script runner
+- [x] `consumer.py` delegates to the shared runner (same status codes/messages)
+- [x] `tasks.run_post_consume_script_for_document` celery task
+- [x] `bulk_edit.post_consume` + `BulkEditSerializer` method `post_consume`
+- [x] UiSettings flag `post_consume_script_configured`
+- [x] UI: "Re-run OCR" right after Reprocess in document detail + bulk editor, hidden when unset
+- [x] Tests: `tests/test_post_consume.py`, API bulk-edit test, both UI specs
+- [x] Docs: `docs/rkc/post-consume-rerun.md`, RKC_CUSTOMIZATIONS.md, STRUCTURE.md, TESTING.md
+- [x] `ast.parse` syntax check on all changed Python files + `tsc` syntax check on changed TS files
+- [ ] Run Django + Jest suites (`uv sync` / `pnpm install` — waiting for go-ahead)
+
 ## App branding (v1.7.5) — SHIPPED
 - [x] `pngx-brand-logo`: uploaded logo or built-in CasaDesk mark, both from the theme palette
 - [x] Palette: backdrop = `--pngx-primary-text-contrast`, ink = the configured theme colour
@@ -62,3 +74,5 @@
 - Config export/import: a destructive `replace` (wipe) import mode.
 - Operator: re-run `ai_ocr_rerun.py` on a gibberish doc with `AI_OCR_FALLBACK_MODEL=azure-ocr` and confirm the fallback engages.
 - Consider `AI_OCR_FALLBACK_EXTRA_PARAMS` so Mistral-only params can be applied to non-"mistral"-named models.
+- Re-run OCR: a large bulk selection fires one Celery task per document with no throttle — consider a rate limit if AI OCR cost becomes a problem.
+- Re-run OCR: surface task failures as a websocket status/toast instead of worker-log only.
