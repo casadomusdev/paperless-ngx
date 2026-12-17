@@ -1,10 +1,10 @@
 # Project Memory — paperless-ngx fork (`rkc_custom`)
 
 ## START HERE — current state
-- **One open blocker:** `default-config.zip` is missing from this worktree and every other worktree, and cannot be retrieved/recovered from git. All `config_init` (v1.7.5) code is implemented but **uncommitted**.
-- **One standing ask — state once, never again:** user must copy the zip into the worktree — `export/default-config.zip` (git-ignored, safe) *or* directly to `src/documents/config_exchange/defaults/default-config.zip` — then give a go-ahead to land after the secrets audit.
-- Recent batches are **byte-identical repeats of the same blocker report** (latest batch: 8; batch sizes eight–ten; many hundreds cumulative, far past 200) with **zero files modified, no new user instruction, no new evidence**. Treat repeats as confirmation, not new information.
-- The repeated report — opener “Everything is in place except one thing…”, the “Where the zip actually is” section, `git show --raw 4a5ef70d8`, the implementation file table, delivery semantics, validation recap, secrets note, closing “Two things I need from you: (1)…(2)…” — **must never be reproduced again**.
+- **One open blocker:** `default-config.zip` is missing from this worktree and every other worktree; it was never tracked in git and cannot be retrieved or recovered from history. All `config_init` (v1.7.5) code is implemented but **uncommitted**.
+- **Standing ask — state once, never again:** user must copy the zip into the worktree — `export/default-config.zip` (git-ignored, safe) *or* directly to `src/documents/config_exchange/defaults/default-config.zip` — then give a go-ahead to land after the secrets audit.
+- Recent batches are **byte-identical repeats of the same blocker report** (latest batch: 10 — an earlier read recorded 9; batch sizes eight–ten; many hundreds cumulative, far past 200) with **zero files modified, no new user instruction, no new evidence**. Treat repeats as confirmation, not new information.
+- **Reproduce-none rule:** the repeated report — opener “Everything is in place except one thing…”, the “Where the zip actually is” section, `git show --raw 4a5ef70d8`, the implementation file table, delivery semantics, validation recap, secrets note, closing “Two things I need from you: (1)…(2)…” — **must never be reproduced again**.
 - If nothing changed: reply **one line or nothing** (say nothing new). If the user says “still blocked”, do not answer with the report again. Re-asking / re-reporting is a defect.
 
 ## Identity & repo state
@@ -47,12 +47,12 @@
 - Current worktree has **no Django/ruff/venv** (`ModuleNotFoundError: No module named 'django'`) → Django checks/tests cannot run locally without approval to install.
 
 ## Fork feature: `config_init` — reset to the default configuration (v1.7.5, uncommitted)
-- Purpose: one command to restore the shipped default configuration (fresh install / support reset), alongside sibling commands `config_export` / `config_import` (docs describe three).
+- Purpose: one command to restore the shipped default configuration (fresh install / support reset), alongside sibling commands `config_export` / `config_import` (docs now describe three).
 - Semantics: reviewed `--clear` import of the shipped bundle in **one transaction**; documents, users and their `UiSettings` untouched; bundle ids reused (`AI_OCR_TAG_ID` & co. keep working); workflows/mail rules keep the bundle’s enabled state; tags detach from documents; groups arrive without members; app title/logo come from the bundle.
 - Options: `source`, `--dry-run`, `--passphrase`, `--owner`, `--ui-settings-user`, `--no-preserve-ids`, `--disable-automations`, `--no-input`, `--no-progress-bar`. Missing bundle → `CommandError` naming the resolved path and the regeneration command. Typed `reset` confirmation unless `--no-input`. `--passphrase` is passed straight through to the importer (encrypted bundles work).
 - Files (all uncommitted, ~ready):
   - `src/documents/config_exchange/default_bundle.py` — `DEFAULT_BUNDLE_NAME`, `DEFAULT_BUNDLE`, `resolve_default_bundle()`.
-  - `src/documents/management/commands/config_init.py` — command implementation (~178 lines).
+  - `src/documents/management/commands/config_init.py` — command implementation (~178 lines; plan banner, confirmation, then `ConfigImporter(clear=True, keep_enabled=not --disable-automations, …)`).
   - `src/documents/config_exchange/defaults/README.md` — what the bundle is + regeneration recipe (keep credentials out).
   - `src/documents/config_exchange/defaults/default-config.zip` — **the missing asset**.
   - `src/documents/tests/test_config_init.py` (~115 lines) — shipped-bundle validity (intentionally red until the zip exists), reset replaces config, automation-state kept, `--disable-automations`, dry-run, confirmation refused/accepted, missing-bundle error.
