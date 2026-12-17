@@ -70,6 +70,17 @@ ALLOWED_SVG_ATTRIBUTES: set[str] = {
     "xmlns:xlink",
 }
 
+# RKC: The whitelists above carry camelCase names (viewBox, preserveAspectRatio,
+# gradientTransform, linearGradient, clipPath, ...) while real SVG files are matched
+# case-insensitively, so pre-compute lowercase lookups. xlink attributes are reported
+# by lxml in their namespaced form, so normalise them back to the xlink:name shape.
+XLINK_NAMESPACE = "{http://www.w3.org/1999/xlink}"
+ALLOWED_SVG_TAGS_LOWER: set[str] = {tag.lower() for tag in ALLOWED_SVG_TAGS}
+ALLOWED_SVG_ATTRIBUTES_LOWER: set[str] = {
+    attr.lower() for attr in ALLOWED_SVG_ATTRIBUTES
+}
+# /end RKC edit
+
 
 def reject_dangerous_svg(file):
     """
@@ -86,14 +97,22 @@ def reject_dangerous_svg(file):
         raise ValidationError("Invalid SVG file.")
 
     for element in root.iter():
-        tag = etree.QName(element.tag).localname.lower()
-        if tag not in ALLOWED_SVG_TAGS:
+        tag = etree.QName(element.tag).localname
+        # RKC: Match the tag whitelist case-insensitively (linearGradient, clipPath, ...)
+        if tag.lower() not in ALLOWED_SVG_TAGS_LOWER:
             raise ValidationError(f"Disallowed SVG tag: <{tag}>")
+        # /end RKC edit
 
         for attr_name, attr_value in element.attrib.items():
             attr_name_lower = attr_name.lower()
-            if attr_name_lower not in ALLOWED_SVG_ATTRIBUTES:
+            # RKC: Match the attribute whitelist case-insensitively (viewBox,
+            # preserveAspectRatio, gradientTransform, ...) and normalise namespaced
+            # xlink attributes back to the xlink:name shape of the whitelist
+            if attr_name_lower.startswith(XLINK_NAMESPACE):
+                attr_name_lower = f"xlink:{attr_name_lower[len(XLINK_NAMESPACE) :]}"
+            if attr_name_lower not in ALLOWED_SVG_ATTRIBUTES_LOWER:
                 raise ValidationError(f"Disallowed SVG attribute: {attr_name}")
+            # /end RKC edit
 
             if attr_name_lower in {
                 "href",

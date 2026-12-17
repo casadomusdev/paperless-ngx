@@ -24,18 +24,16 @@
                     {% include "paperless-ngx/snippets/svg_logo.html" with extra_attrs="width='300' class='logo mb-4'" %}
                 {% else %}
                     {% if APP_LOGO %}
-                        <img src="{{APP_LOGO}}" width="300" class="logo mb-1" />
-                        <div class="d-flex flex-column align-items-end mb-4">
-                            <span class="byline text-uppercase font-monospace">by Paperless-ngx</span>
-                        </div>
+                        <!-- RKC: Login page shows the logo on its own, no "by Paperless-ngx" byline -->
+                        <img src="{{APP_LOGO}}" width="300" class="logo mb-4" />
+                        <!-- /end RKC edit -->
                     {% else %}
-                        <h1 class="font-weight-normal text-primary mb-1 d-flex justify-content-center align-items-start">
-                            {% include "paperless-ngx/snippets/svg_leaf.html" with extra_attrs="width='30' class='mt-2'" %}
-                            <div class="d-flex flex-column align-items-end mb-4">
-                                <span class="ms-2">{{ APP_TITLE }}</span>
-                                <span class="byline text-uppercase font-monospace">by Paperless-ngx</span>
-                            </div>
+                        <!-- RKC: Login page shows the title on its own, no "by Paperless-ngx" byline -->
+                        <h1 class="font-weight-normal text-primary mb-4 d-flex justify-content-center align-items-center">
+                            {% include "paperless-ngx/snippets/svg_leaf.html" with extra_attrs="width='30' class='me-2'" %}
+                            <span>{{ APP_TITLE }}</span>
                         </h1>
+                        <!-- /end RKC edit -->
                     {% endif %}
                 {% endif %}
                 {% for message in messages %}

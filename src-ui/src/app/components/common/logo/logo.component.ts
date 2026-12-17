@@ -1,7 +1,7 @@
 import { Component, Input, inject } from '@angular/core'
 import { SETTINGS_KEYS } from 'src/app/data/ui-settings'
 import { SettingsService } from 'src/app/services/settings.service'
-import { environment } from 'src/environments/environment'
+import { appLogoUrl } from 'src/app/utils/app-logo'
 
 @Component({
   selector: 'pngx-logo',
@@ -17,13 +17,10 @@ export class LogoComponent {
   @Input()
   height = '6em'
 
-  get customLogo(): string {
-    return this.settingsService.get(SETTINGS_KEYS.APP_LOGO)?.length
-      ? environment.apiBaseUrl.replace(
-          /\/api\/$/,
-          this.settingsService.get(SETTINGS_KEYS.APP_LOGO)
-        )
-      : null
+  get customLogo(): string | null {
+    // RKC: Resolve the uploaded logo URL through the shared helper
+    return appLogoUrl(this.settingsService.get(SETTINGS_KEYS.APP_LOGO))
+    // /end RKC edit
   }
 
   getClasses() {

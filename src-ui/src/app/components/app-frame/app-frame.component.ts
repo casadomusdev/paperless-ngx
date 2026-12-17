@@ -44,6 +44,9 @@ import { SettingsService } from 'src/app/services/settings.service'
 import { TasksService } from 'src/app/services/tasks.service'
 import { ToastService } from 'src/app/services/toast.service'
 import { environment } from 'src/environments/environment'
+// RKC: Topbar brand logo (uploaded logo or the built-in CasaDesk mark)
+import { BrandLogoComponent } from '../common/logo/brand-logo/brand-logo.component'
+// /end RKC edit
 import { ProfileEditDialogComponent } from '../common/profile-edit-dialog/profile-edit-dialog.component'
 import { DocumentDetailComponent } from '../document-detail/document-detail.component'
 import { ComponentWithPermissions } from '../with-permissions/with-permissions.component'
@@ -55,6 +58,9 @@ import { ToastsDropdownComponent } from './toasts-dropdown/toasts-dropdown.compo
   templateUrl: './app-frame.component.html',
   styleUrls: ['./app-frame.component.scss'],
   imports: [
+    // RKC: Topbar brand logo component
+    BrandLogoComponent,
+    // /end RKC edit
     GlobalSearchComponent,
     DocumentTitlePipe,
     IfPermissionsDirective,

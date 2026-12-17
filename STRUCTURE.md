@@ -16,10 +16,12 @@ paperless-ngx/
 ├── docs/                           # Documentation
 │   ├── rkc/                        # RKC customization detail docs
 │   │   ├── ai-ocr.md
+│   │   ├── app-branding.md         # Topbar brand logo, title, login page, SVG upload rules
 │   │   ├── orphaned-files-recovery.md
 │   │   ├── pdf-editor-restriction.md
 │   │   ├── global-saved-views.md
 │   │   ├── ui-defaults.md
+│   │   ├── hidden-tags.md
 │   │   ├── sso-debug.md
 │   │   ├── custom-field-filters.md
 │   │   ├── config-export-import.md
@@ -37,7 +39,9 @@ paperless-ngx/
 │   ├── paperless/                  # Core Django app
 │   │   ├── settings.py             # RKC env vars defined here
 │   │   ├── models.py               # ApplicationConfiguration (global view ordering)
+│   │   ├── validators.py           # RKC: case-insensitive SVG whitelist (viewBox, xlink:href)
 │   │   ├── adapter.py              # SSO adapter with debug logging
+│   │   ├── tests/                  # test_validators.py (SVG whitelist), settings, checks
 │   │   └── migrations/
 │   ├── documents/                  # Document management app
 │   │   ├── views.py                # RKC: PDF editor, saved views, UI settings
@@ -80,11 +84,12 @@ paperless-ngx/
 │   │   └── app/
 │   │       ├── data/               # RKC: ui-settings.ts, mail-account.ts, etc.
 │   │       ├── services/           # RKC: settings.service.ts, saved-view.service.ts
+│   │       ├── utils/              # RKC: app-logo.ts (shared logo URL resolution)
 │   │       └── components/
 │   │           ├── document-detail/ # RKC: PDF editor, custom field filters
 │   │           ├── document-list/   # RKC: card view filters, date format
 │   │           ├── dashboard/       # RKC: global views, race condition fix
-│   │           ├── app-frame/       # RKC: sidebar global views
+│   │           ├── app-frame/       # RKC: sidebar global views, brand logo + single-line title
 │   │           ├── manage/
 │   │           │   ├── mail/        # RKC: processed mail UI, sending badges, email queue dialog
 │   │           │   └── saved-views/ # RKC: global views management
@@ -92,6 +97,7 @@ paperless-ngx/
 │   │           └── common/
 │   │               ├── edit-dialog/ # RKC: mail account, workflow, correspondent
 │   │               ├── input/       # RKC: filter support on all input types
+│   │               ├── logo/brand-logo/ # RKC: topbar brand logo (uploaded logo or CasaDesk mark)
 │   │               └── custom-field-display/ # RKC: reusable filter component
 │   └── ...
 │
@@ -123,13 +129,15 @@ RKC_CUSTOMIZATIONS.md (232 lines)
   ├── Maintenance Notes
   └── Links to detailed docs ↓
 
-docs/rkc/ (13 files)
+docs/rkc/ (15 files)
   ├── ai-ocr.md                     — Processing: AI OCR post-consumption hook
+  ├── app-branding.md               — Branding: topbar logo, title, login page, SVG uploads
   ├── config-export-import.md       — Config: instance-to-instance export/import
   ├── orphaned-files-recovery.md    — Troubleshooting: recovering missing/moved files
   ├── pdf-editor-restriction.md     — Security: PDF editor access control
   ├── global-saved-views.md         — Collaborative: shared views system
   ├── ui-defaults.md                — Defaults: theme, language, appearance
+  ├── hidden-tags.md                — Tags: hidden tag handling
   ├── sso-debug.md                  — Debug: SSO logging & UiSettings
   ├── custom-field-filters.md       — UI: filter buttons for custom fields
   ├── duplicate-readd.md            — Processing: duplicate document handling

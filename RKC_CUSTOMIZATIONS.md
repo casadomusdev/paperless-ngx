@@ -74,6 +74,11 @@ Bug fixes only get their own version entry when they address **upstream Paperles
 **Theme Color, Language & Appearance Defaults** — Set organization-wide defaults for theme color, dark mode thumbnail inversion, UI language, and unsaved changes warnings via environment variables. All work as fallbacks without overriding existing user preferences. Also adds 4 date+time format options, lets card views respect the user's date format setting, and makes the document detail Notes and History tabs always show the full date and time instead of relative approximations.
 → [Details](docs/rkc/ui-defaults.md)
 
+### Application Branding
+
+**Topbar Brand, Title & SVG Logo Uploads** — The top navigation bar shows the logo uploaded in Configuration → General (2rem high) and, when no logo is configured, a built-in CasaDesk mark whose two tones come from the theme colour (disc = the theme hue lightened 30%, glyph = the theme colour), so it stays readable on any configured navbar colour. The application title sits next to it as a single line filling the brand height; the "by Paperless-ngx" byline is gone from the topbar and the login page. SVG logo uploads accept real-world files carrying camelCase attributes (`viewBox`, `preserveAspectRatio`, `gradientTransform`) and namespaced `xlink:href` references, while still rejecting scripts, event handlers and `javascript:` URIs.
+→ [Details](docs/rkc/app-branding.md)
+
 ### Mail System
 
 **Universal SMTP & Microsoft Graph API Integration** — Complete mail system overhaul providing:
@@ -252,6 +257,18 @@ Complete reference with types and defaults. → [Full details](docs/rkc/environm
 
 ## Version History
 
+- **v1.7.5** — Application branding: the topbar brand logo is now `pngx-brand-logo` —
+  the logo uploaded in Configuration → General when one is set (2rem high, contain), else a
+  built-in CasaDesk mark coloured from the theme tokens (disc = theme hue lightened 30%,
+  glyph = the theme colour) — and the application title is a single line that fills the
+  brand height. The "by Paperless-ngx" byline is removed from the topbar and the login page
+  (`base.html` + `base.css`); brand padding drops to `py-2` (slim mode `0.3rem`) so the
+  larger logo keeps the 56px navbar. SVG logo uploads now pass validation for real-world
+  files: `reject_dangerous_svg` matched its camelCase whitelist against lowercased names and
+  therefore rejected every `viewBox`/`preserveAspectRatio` SVG; matching is now
+  case-insensitive and namespaced `xlink:href` attributes are normalised, with scripts,
+  event handlers and `javascript:` URIs still rejected. New `pngx-brand-logo` component and
+  shared `appLogoUrl()` helper.
 - **v1.7.4** — Absolute date+time in the document detail view: the **Notes** tab footer
   and the **History** tab render the full date and time of an entry
   (`customDate:'longDate'` + `customDate:'shortTime'`) instead of relative
@@ -337,7 +354,7 @@ Complete reference with types and defaults. → [Full details](docs/rkc/environm
 ### When Upgrading Paperless-ngx
 
 1. **Search for `RKC:` markers** before applying updates — all custom code is tagged
-2. **Review key files**: `src/documents/views.py`, `src/documents/signals/handlers.py`, `src/documents/consumer.py`, `src/paperless_mail/mail.py`, `src/paperless_mail/mail_oauth.py`, `src/paperless_mail/mail_graph.py`, `src/paperless_mail/mail_graph_retrieval.py`, `src/paperless_mail/parsers.py`, `src/paperless_mail/eml_parsing.py`
+2. **Review key files**: `src/documents/views.py`, `src/documents/signals/handlers.py`, `src/documents/consumer.py`, `src/paperless/validators.py`, `src/paperless_mail/mail.py`, `src/paperless_mail/mail_oauth.py`, `src/paperless_mail/mail_graph.py`, `src/paperless_mail/mail_graph_retrieval.py`, `src/paperless_mail/parsers.py`, `src/paperless_mail/eml_parsing.py`, `src-ui/src/app/components/app-frame/app-frame.component.html`, `src-ui/src/app/components/common/logo/`
 3. **Test customizations** after upgrade (PDF editor, saved views, mail system, workflow emails)
 4. **Update this documentation** if customizations change
 
@@ -357,6 +374,7 @@ Complete reference with types and defaults. → [Full details](docs/rkc/environm
 | [`docs/rkc/pdf-editor-restriction.md`](docs/rkc/pdf-editor-restriction.md) | PDF Editor superuser restriction — env var, backend/frontend implementation, security model |
 | [`docs/rkc/global-saved-views.md`](docs/rkc/global-saved-views.md) | Shared views (NULL owner), ordering, management UI, drag-drop, toggle switches, dashboard fix |
 | [`docs/rkc/ui-defaults.md`](docs/rkc/ui-defaults.md) | Theme color, dark mode thumbnails, default language, unsaved changes warning, date+time formats, absolute date+time in document detail |
+| [`docs/rkc/app-branding.md`](docs/rkc/app-branding.md) | Topbar brand logo (uploaded logo or theme-coloured CasaDesk mark), single-line title, login page header, SVG logo upload rules |
 | [`docs/rkc/sso-debug.md`](docs/rkc/sso-debug.md) | SSO debug logging, UiSettings auto-creation for SSO users |
 | [`docs/rkc/custom-field-filters.md`](docs/rkc/custom-field-filters.md) | Filter buttons on document detail page + card views, field name display |
 | [`docs/rkc/ai-ocr.md`](docs/rkc/ai-ocr.md) | AI OCR post-consumption hook — LiteLLM `/v1/ocr`, Mistral/Azure providers, cost tracking, Docker Compose setup |

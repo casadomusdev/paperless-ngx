@@ -1,5 +1,14 @@
 # TODO
 
+## App branding (v1.7.5) — SHIPPED
+- [x] `pngx-brand-logo`: uploaded logo (2rem, contain) or theme-coloured CasaDesk mark
+- [x] Single-line topbar title; `by Paperless-ngx` byline removed from topbar + login page
+- [x] `reject_dangerous_svg`: case-insensitive whitelist + xlink namespace (`viewBox` uploads)
+- [x] `appLogoUrl()` helper, `docs/rkc/app-branding.md`, RKC_CUSTOMIZATIONS.md, STRUCTURE.md
+- [x] Offline validator checks + `tsc --strict` on the new TS files
+- [ ] Jest specs (`brand-logo.component.spec.ts`, `app-logo.spec.ts`) — no `node_modules` here
+- [ ] Django suites (`paperless.tests.test_validators`, `test_api_accepts_svg_logo_with_viewbox`) — needs `uv sync`
+
 ## Absolute date + time in doc detail (v1.7.4)
 - [x] `customDate` renders `shortTime` as a time under the `iso-8601` date locale
 - [x] Notes tab: full date + time in the note footer (no format-setting dependency)

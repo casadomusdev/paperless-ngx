@@ -11,10 +11,7 @@ body {
   height: auto;
 }
 
-.byline {
-  font-size: 0.6rem;
-  letter-spacing: 0.1rem;
-}
+/* RKC: Login page brand shows no byline (see paperless-ngx/base.html) */
 
 .text-primary {
   color: var(--pngx-primary) !important;
@@ -88,8 +85,5 @@ body {
   svg.logo .text {
     fill: #abb2bf !important;
   }
-
-  .byline {
-    color: #abb2bf;
-  }
+  /* RKC: Login page brand shows no byline (see paperless-ngx/base.html) */
 }

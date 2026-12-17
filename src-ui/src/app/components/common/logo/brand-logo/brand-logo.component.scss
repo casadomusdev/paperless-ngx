@@ -1,0 +1,25 @@
+// RKC: Brand logo tones derived from the configured theme colour — the disc is the
+// theme hue lightened by 30%, the glyph is the theme colour itself, which keeps both
+// shapes readable against the theme-coloured topbar for any configured colour
+:host {
+  display: inline-flex;
+  align-items: center;
+  max-width: 12rem;
+}
+
+.brand-logo {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+svg.brand-logo {
+  .disc {
+    fill: var(--pngx-primary-lighten-30);
+  }
+
+  .glyph {
+    fill: hsl(var(--pngx-primary), var(--pngx-primary-lightness));
+  }
+}

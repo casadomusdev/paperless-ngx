@@ -210,6 +210,32 @@ class TestApiAppConfig(DirectoriesMixin, APITestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn("disallowed", str(response.data).lower())
 
+    def test_api_accepts_svg_logo_with_viewbox(self):
+        """
+        GIVEN:
+            - An SVG logo that uses camelCase attributes (viewBox, preserveAspectRatio)
+        WHEN:
+            - Uploaded via PATCH to app config
+        THEN:
+            - SVG is accepted and served from /logo/
+        """
+        path = Path(__file__).parent / "samples" / "logo_with_viewbox.svg"
+        with path.open("rb") as f:
+            response = self.client.patch(
+                f"{self.ENDPOINT}1/",
+                {"app_logo": f},
+                format="multipart",
+            )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        config = ApplicationConfiguration.objects.first()
+        self.assertEqual(Path(config.app_logo.name).name, "logo_with_viewbox.svg")
+
+        response = self.client.get("/logo/logo_with_viewbox.svg")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIn(b"viewBox", b"".join(response.streaming_content))
+
     def test_create_not_allowed(self):
         """
         GIVEN:

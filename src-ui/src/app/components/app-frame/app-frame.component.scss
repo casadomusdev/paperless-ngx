@@ -238,14 +238,34 @@ main {
 .navbar-brand {
   font-size: 1rem;
 
-  .flex-column {
-    padding: 0.15rem 0;
+  // RKC: The application title is a single line that fills the brand height
+  .custom-title {
+    display: block;
+    font-size: 1.25rem;
+    line-height: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  .byline {
-    font-size: 0.5rem;
-    letter-spacing: 0.1rem;
+  // RKC: Keep the brand logo inside the 50px slim brand column
+  &.slim {
+    padding-left: 0.3rem !important;
+    padding-right: 0.3rem !important;
+
+    pngx-brand-logo {
+      max-width: 2rem;
+    }
   }
+  // /end RKC edit
+}
+
+// RKC: Slightly smaller brand title on phones
+@media screen and (max-width: 575.98px) {
+  .navbar-brand .custom-title {
+    font-size: 1.1rem;
+  }
+  // /end RKC edit
 }
 
 @media screen and (min-width: 366px) and (max-width: 768px) {
