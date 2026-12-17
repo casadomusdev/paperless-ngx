@@ -15,7 +15,7 @@
 - Doc-update convention for a fork feature: `RKC_CUSTOMIZATIONS.md` (bullet + version entry + doc-reference row), a current-state doc under `docs/rkc/`, plus `STRUCTURE.md`, `IMPLEMENT.md`, `TODO.md`.
 
 ## Agent-behaviour rules (learned from repeated failure)
-- **Do not re-present plans.** The `config_init` plan below has been delivered verbatim **~24 times** (≈19 previously noted + 5 more identical copies in the latest batch) with **zero files modified**. Restating it again is a defect, not progress.
+- **Do not re-present plans.** The `config_init` plan has now been delivered verbatim **~29 times** (≈24 previously noted — itself ≈19 earlier + 5 more — plus 5 more identical copies in the latest batch) with **zero files modified**. Restating it again is a defect, not progress.
 - When a plan is blocked only on user input: state the open decisions **once, compactly**, then **stop and wait** — do not regenerate findings tables, file lists, or phase breakdowns.
 - Never claim work is complete/shipped without re-verifying `git log` / files on disk.
 
@@ -54,20 +54,24 @@ Answer **Option A (UI)** first, then **Option B (env)**; always state the preced
 ## v1.7.5 — application branding
 - Topbar brand is the new **`pngx-brand-logo`** component in `src-ui/src/app/components/common/logo/brand-logo/`.
   - If a logo is uploaded in **Configuration → General**, it wins (2rem high, `object-fit: contain`, capped at 12rem width).
-  - Otherwise the built-in **CasaDesk mark**: `viewBox="0 0 1024 1024"`, disc filled `var(--pngx-primary-lighten-30)`, glyph filled `hsl(var(--pngx-primary), var(--pngx-primary-lightness))` — both tones follow the theme colour with no JS.
+  - Otherwise the built-in **CasaDesk mark**: `viewBox="0 0 1024 1024"`, disc filled `var(--brand-backdrop)` (= `var(--pngx-primary-text-contrast)`), glyph filled `var(--brand-ink)` (= `hsl(var(--pngx-primary), var(--pngx-primary-lightness))`) — both tones follow the theme colour with no JS.
 - Topbar title is a single-line `.custom-title` (1.25rem, 1.1rem at ≤575px, `line-height: 1`, ellipsis + `title` tooltip).
 - “by Paperless-ngx” byline gone from **both** topbar and login page (`base.html` + `base.css`).
 - Brand padding `py-2` (slim mode: `0.3rem` inline padding, logo capped 2rem) so the navbar stays 56 px.
 - Shared helper `appLogoUrl()` in `src-ui/src/app/utils/app-logo.ts`, used by `LogoComponent` and `BrandLogoComponent` (replaces the duplicated `apiBaseUrl` replace regex).
 - Current-state doc: `docs/rkc/app-branding.md` plus `RKC_CUSTOMIZATIONS.md` bullet + v1.7.5 entry + doc-reference row + review-key-files additions, and updates to `STRUCTURE.md`, `IMPLEMENT.md`, `TODO.md`.
-- Resolved plan decisions (don’t re-litigate):
-  - colour scheme A (disc `--pngx-primary-lighten-30`, glyph exact theme colour);
-  - uploaded logo **does** win in the topbar with CasaDesk mark fallback (earlier “built-in only” plan superseded);
-  - byline removal covered topbar **and** login page;
-  - mark 2rem with `py-2`;
-  - slim-mode inline padding fix;
-  - locale `.xlf` inert entries **left in place** (next `ng extract-i18n` cleans up).
 - Out of scope unless re-scoped: dashboard/404 `pngx-logo` wordmark, `docs/configuration.md`, `paperless/models.py`, title/logo precedence logic.
+
+### v1.7.5 palette — variant 2 (final; supersedes the lighten-30 scheme)
+- `--brand-backdrop` = `var(--pngx-primary-text-contrast)` (the topbar’s own contrast text colour: `#abb2bf` on dark theme colours, `#212529` on light ones) paints the **disc** of the built-in mark and the **first shape** of an uploaded SVG.
+- `--brand-ink` = `hsl(var(--pngx-primary), var(--pngx-primary-lightness))` (exact theme colour) paints the **glyph** and **every later shape**; `brand-stroke` is the stroke class.
+- User picked this as “variant 2” after rejecting the first attempt. The earlier mapping (disc = theme hue lightened 30%, glyph = theme colour) made the glyph equal the navbar colour and looked like a hole — **do not reintroduce it**.
+
+### v1.7.5 uploaded-SVG repaint (not shown as-is)
+- `pngx-brand-logo` fetches the logo URL and calls `themedSvgMarkup()` from `src-ui/src/app/utils/svg-theme.ts`, which rebuilds the file from a **whitelist** (shapes, `g`, geometry attributes; `script`/`href`/`foreignObject`/`defs`/gradients/`clipPath`/`use` dropped).
+- Paints in **document order**: first shape = backdrop, all later shapes = ink; stroke shapes stay unfilled and get `brand-stroke`.
+- Markup injected via `[innerHTML]` + the existing `safeHtml` pipe; styled through `:host ::ng-deep`.
+- Fallbacks: non-SVG uploads and SVGs that fail to fetch/re-render use the uploaded `<img>`; the built-in mark shows while loading.
 
 ## Topbar / app-frame internals
 - `src-ui/src/app/components/app-frame/app-frame.component.html` (~lines 7–26): `a.navbar-brand` with brand component / leaf SVG plus title block; `routerLink="/dashboard"`, `tourAnchor="tour.intro"`, `ngClass` for `slim` / `col-auto col-md-3 col-lg-2 col-xxxl-1` plus conditional `py-3` / `py-2` (now `py-2`). Legacy inline leaf: `<svg width="1em" height="1.5em">` → 16×24 px.
@@ -78,7 +82,7 @@ Answer **Option A (UI)** first, then **Option B (env)**; always state the preced
 - 42 locale files `src-ui/src/locale/messages.*.xlf` are crowdin-managed; removing an `i18n` string leaves inert entries (leave them; next `ng extract-i18n` cleans up).
 
 ## Theme colour tokens
-- `src-ui/src/theme.scss` derives all tokens from `--pngx-primary` (h,s) plus `--pngx-primary-lightness` — e.g. `--pngx-primary-lighten-30`, and `hsl(var(--pngx-primary), var(--pngx-primary-lightness))` for the base tone.
+- `src-ui/src/theme.scss` derives all tokens from `--pngx-primary` (h,s) plus `--pngx-primary-lightness` — e.g. `--pngx-primary-lighten-30`, `--pngx-primary-text-contrast`, and `hsl(var(--pngx-primary), var(--pngx-primary-lightness))` for the base tone.
 - Consequence: SVG marks can be theme-aware with **no JS**, by referencing those CSS variables in `fill`/`stroke`.
 
 ## Config exchange internals (existing machinery)
@@ -86,7 +90,7 @@ Answer **Option A (UI)** first, then **Option B (env)**; always state the preced
 - Registry: 17 config models; ids reused where free; workflows/mail rules force-disabled unless `keep_enabled`.
 
 ## `config_init` reset command — PLANNED ONLY, no code written
-- Analysis/plan presented **~24 times verbatim**, **zero files modified**. **Do not re-present or re-derive it.** Ask only for sign-off on the 7 decisions + delivery of the bundle (phase 0); then stop.
+- Analysis/plan presented **~29 times verbatim**, **zero files modified**. **Do not re-present or re-derive it.** Ask only for sign-off on the 7 decisions + delivery of the bundle (phase 0); then stop.
 - Intended shape: a **thin guarded CLI wrapper around `ConfigImporter(clear=True)`** on a bundle shipped with the code — not a new import engine.
 - Command signature: `config_init [source] [--dry-run] [--passphrase] [--owner] [--ui-settings-user] [--no-preserve-ids] [--disable-automations] [--no-input] [--no-progress-bar]`.
 - Planned behaviour: resolve bundle (positional or shipped default) → banner with bundle path + `metadata.json` version + caveats (**tags detach from existing documents**, **group memberships not restored**) → typed `reset` confirmation unless `--dry-run`/`--no-input` → run importer (its progress lines are the summary) → trailing reminder (users untouched, foreign `UiSettings` skipped, ids reused so `AI_OCR_TAG_ID` & co. keep working).
