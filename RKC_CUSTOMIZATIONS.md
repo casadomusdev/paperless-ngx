@@ -76,7 +76,7 @@ Bug fixes only get their own version entry when they address **upstream Paperles
 
 ### Application Branding
 
-**Topbar Brand, Title & SVG Logo Uploads** — The top navigation bar shows the logo uploaded in Configuration → General, repainted in the theme palette: an uploaded SVG is fetched, rebuilt from a whitelist of safe SVG shapes and painted so the first shape takes the topbar's contrast text colour and every shape after it the theme colour. With no logo configured, a built-in CasaDesk mark is painted the same way (disc = contrast text colour, glyph = theme colour), so the mark stays readable on any configured navbar colour and follows a theme colour change live. The application title sits next to it as a single line filling the brand height; the "by Paperless-ngx" byline is gone from the topbar and the login page. SVG logo uploads accept real-world files carrying camelCase attributes (`viewBox`, `preserveAspectRatio`, `gradientTransform`) and namespaced `xlink:href` references, while still rejecting scripts, event handlers and `javascript:` URIs.
+**Topbar Brand, Title & SVG Logo Uploads** — The top navigation bar shows the logo uploaded in Configuration → General, repainted in the theme palette: an uploaded SVG is fetched, rebuilt from a whitelist of safe SVG shapes and painted so the first shape takes the topbar's contrast text colour and every shape after it the theme colour. With no logo configured, a built-in CasaDesk mark is painted the same way (disc = contrast text colour, glyph = theme colour), so the mark stays readable on any configured navbar colour and follows a theme colour change live. The browser favicon is the same mark inverted (theme-colour disc, contrast glyph), generated at runtime from the theme colour as an SVG data URL so it can never go stale, with regenerated `favicon.ico`/`apple-touch-icon.png` as the pre-boot, login-page and PWA fallback. The application title sits next to it as a single line filling the brand height; the "by Paperless-ngx" byline is gone from the topbar and the login page. SVG logo uploads accept real-world files carrying camelCase attributes (`viewBox`, `preserveAspectRatio`, `gradientTransform`) and namespaced `xlink:href` references, while still rejecting scripts, event handlers and `javascript:` URIs.
 → [Details](docs/rkc/app-branding.md)
 
 ### Mail System
@@ -301,8 +301,13 @@ Complete reference with types and defaults. → [Full details](docs/rkc/environm
   camelCase whitelist against lowercased names and therefore rejected every
   `viewBox`/`preserveAspectRatio` SVG; matching is now case-insensitive and namespaced
   `xlink:href` attributes are normalised, with scripts, event handlers and `javascript:` URIs
-  still rejected. New `pngx-brand-logo` component, `themedSvgMarkup()` helper
-  (`src-ui/src/app/utils/svg-theme.ts`) and shared `appLogoUrl()` helper.
+  still rejected. The browser favicon is the same mark inverted — theme-colour disc, contrast
+  glyph — generated from `casadesk-mark.ts` as an SVG data URL whenever the theme colour is
+  applied, with regenerated multi-size `favicon.ico` and a 180×180 `apple-touch-icon.png` (and
+  matching `manifest.webmanifest` icons) requested with a `?v=` cache-buster for the pre-boot
+  page, the login page and install icons. New `pngx-brand-logo` component,
+  `themedSvgMarkup()` helper (`src-ui/src/app/utils/svg-theme.ts`), `casadesk-mark.ts` and the
+  shared `appLogoUrl()` helper.
 - **v1.7.4** — Absolute date+time in the document detail view: the **Notes** tab footer
   and the **History** tab render the full date and time of an entry
   (`customDate:'longDate'` + `customDate:'shortTime'`) instead of relative
@@ -388,7 +393,7 @@ Complete reference with types and defaults. → [Full details](docs/rkc/environm
 ### When Upgrading Paperless-ngx
 
 1. **Search for `RKC:` markers** before applying updates — all custom code is tagged
-2. **Review key files**: `src/documents/views.py`, `src/documents/signals/handlers.py`, `src/documents/consumer.py`, `src/documents/post_consume.py`, `src/paperless/validators.py`, `src/paperless_mail/mail.py`, `src/paperless_mail/mail_oauth.py`, `src/paperless_mail/mail_graph.py`, `src/paperless_mail/mail_graph_retrieval.py`, `src/paperless_mail/parsers.py`, `src/paperless_mail/eml_parsing.py`, `src-ui/src/app/components/app-frame/app-frame.component.html`, `src-ui/src/app/components/common/logo/`
+2. **Review key files**: `src/documents/views.py`, `src/documents/signals/handlers.py`, `src/documents/consumer.py`, `src/documents/post_consume.py`, `src/paperless/validators.py`, `src/paperless_mail/mail.py`, `src/paperless_mail/mail_oauth.py`, `src/paperless_mail/mail_graph.py`, `src/paperless_mail/mail_graph_retrieval.py`, `src/paperless_mail/parsers.py`, `src/paperless_mail/eml_parsing.py`, `src-ui/src/app/components/app-frame/app-frame.component.html`, `src-ui/src/app/components/common/logo/`, `src-ui/src/app/utils/`
 3. **Test customizations** after upgrade (PDF editor, saved views, mail system, workflow emails)
 4. **Update this documentation** if customizations change
 

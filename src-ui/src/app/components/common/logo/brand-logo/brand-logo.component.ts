@@ -6,6 +6,7 @@ import { SETTINGS_KEYS } from 'src/app/data/ui-settings'
 import { SafeHtmlPipe } from 'src/app/pipes/safehtml.pipe'
 import { SettingsService } from 'src/app/services/settings.service'
 import { appLogoUrl } from 'src/app/utils/app-logo'
+import { CASADESK_GLYPH_PATH } from 'src/app/utils/casadesk-mark'
 import { themedSvgMarkup } from 'src/app/utils/svg-theme'
 
 @Component({
@@ -20,6 +21,9 @@ export class BrandLogoComponent implements OnInit {
 
   @Input()
   height = '2rem'
+
+  /** Shared with the favicon so the mark geometry exists once (see utils/casadesk-mark). */
+  readonly glyphPath = CASADESK_GLYPH_PATH
 
   /** The uploaded SVG re-rendered in the theme palette; null while loading or on failure. */
   themedSvg: string | null = null

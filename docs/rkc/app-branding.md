@@ -108,10 +108,41 @@ being fetched the built-in mark is shown, which keeps the brand box from collaps
 Known limits of the repaint: gradients, clip paths and `<use>` references are flattened away,
 and only the palette — not per-shape artwork — survives.
 
+## Favicon
+
+The browser tab icon is the CasaDesk mark. `CASADESK_GLYPH_PATH`
+(`src-ui/src/app/utils/casadesk-mark.ts`) is the single source of the geometry — the topbar
+mark binds it and the favicon is generated from it.
+
+Because a tab bar has no theme-coloured background, the favicon inverts the topbar palette so
+it stays legible on light **and** dark browser chrome:
+
+| Element | Colour | Served by |
+|---------|--------|-----------|
+| Disc | the configured **theme colour** (default `#17541f`) | `applyBrandFavicon()` at runtime, static icons as fallback |
+| Glyph | the topbar **contrast colour** (`#abb2bf` / `#212529`, `#f8f9fa` fallback) | same |
+
+`settings.service.ts` calls `applyBrandFavicon()` whenever it applies the theme colour, which
+points the document's `<link rel="icon">` at an inline SVG data URL built from those two
+colours — so switching the theme colour repaints the tab icon immediately, and a data URL
+cannot come back stale from the browser's favicon cache.
+
+`src-ui/src/favicon.ico` (16/32/48/64/128/256) and `src-ui/src/apple-touch-icon.png` (180×180,
+full-bleed theme colour with the glyph inset) are the static fallbacks used before Angular
+boots, by the login page, and by browsers that ignore an SVG favicon. They are generated from
+the same geometry in the default theme colour. Both index pages request them with a `?v=`
+suffix, because browsers cache favicons far longer than other assets.
+
+`manifest.webmanifest` lists `favicon.ico` and `apple-touch-icon.png` as the install icons.
+
 ## Files
 
 | File | Role |
 |------|------|
+| `src-ui/src/app/utils/casadesk-mark.ts` | mark geometry, favicon data URL, `applyBrandFavicon()` |
+| `src-ui/src/favicon.ico`, `src-ui/src/apple-touch-icon.png` | static CasaDesk icons (ICO multi-size, 180×180 PNG) |
+| `src-ui/src/index.html`, `src/documents/templates/index.html` | icon links (cache-busted), manifest link |
+| `src-ui/src/manifest.webmanifest` | PWA install icons |
 | `src-ui/src/app/components/common/logo/brand-logo/` | `pngx-brand-logo`: uploaded logo or CasaDesk mark, theme-coloured |
 | `src-ui/src/app/utils/svg-theme.ts` | whitelist rebuild + palette painting of uploaded SVGs |
 | `src-ui/src/app/utils/app-logo.ts` | shared `appLogoUrl()` resolution used by both logo components |

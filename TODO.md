@@ -56,6 +56,8 @@
 - [x] Single-line topbar title; `by Paperless-ngx` byline removed from topbar + login page
 - [x] `reject_dangerous_svg`: case-insensitive whitelist + xlink namespace (`viewBox` uploads)
 - [x] `appLogoUrl()` helper, `docs/rkc/app-branding.md`, RKC_CUSTOMIZATIONS.md, STRUCTURE.md
+- [x] Favicon: `casadesk-mark.ts` + theme-coloured data-URL icon applied by `settings.service.ts`
+- [x] Regenerated `favicon.ico` (16-256) + `apple-touch-icon.png` (180) + manifest icons, `?v=` cache-buster
 - [x] Offline validator checks + `tsc --strict` on the new TS files
 - [ ] Jest specs (`brand-logo.component.spec.ts`, `svg-theme.spec.ts`, `app-logo.spec.ts`) — no `node_modules` here
 - [ ] Django suites (`paperless.tests.test_validators`, `test_api_accepts_svg_logo_with_viewbox`) — needs `uv sync`

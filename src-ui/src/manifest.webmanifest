@@ -8,8 +8,9 @@
       "sizes": "256x256"
     },
     {
-      "src": "assets/logo-notext.svg",
-      "sizes": "any"
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
     }
   ],
   "name": "Paperless-ngx",

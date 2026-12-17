@@ -89,7 +89,8 @@ paperless-ngx/
 │   │   └── app/
 │   │       ├── data/               # RKC: ui-settings.ts, mail-account.ts, etc.
 │   │       ├── services/           # RKC: settings.service.ts, saved-view.service.ts
-│   │       ├── utils/              # RKC: app-logo.ts (logo URL), svg-theme.ts (uploaded SVG repaint)
+│   │       ├── utils/              # RKC: app-logo.ts (logo URL), svg-theme.ts (uploaded SVG repaint),
+│   │       │                       #      casadesk-mark.ts (mark geometry + theme-coloured favicon)
 │   │       └── components/
 │   │           ├── document-detail/ # RKC: PDF editor, custom field filters
 │   │           ├── document-list/   # RKC: card view filters, date format

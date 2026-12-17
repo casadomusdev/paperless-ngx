@@ -17,6 +17,9 @@ import {
   hexToHsl,
 } from 'src/app/utils/color'
 import { environment } from 'src/environments/environment'
+// RKC: Theme-coloured favicon
+import { applyBrandFavicon } from 'src/app/utils/casadesk-mark'
+// /end RKC edit
 import { DEFAULT_DISPLAY_FIELDS, DisplayField } from '../data/document'
 import { SavedView } from '../data/saved-view'
 import {
@@ -469,6 +472,16 @@ export class SettingsService {
         '--pngx-primary-lightness',
         `${hsl.l * 100}%`
       )
+      // RKC: Repaint the browser favicon in the theme palette (disc = the theme colour,
+      // glyph = the topbar contrast colour) so the tab icon follows the configured theme
+      applyBrandFavicon(
+        this.document,
+        effectiveThemeColor,
+        getComputedStyle(this.document.body)
+          .getPropertyValue('--pngx-primary-text-contrast')
+          .trim() || '#f8f9fa'
+      )
+      // /end RKC edit
     } else {
       this._renderer.removeClass(this.document.body, 'primary-dark')
       this._renderer.removeClass(this.document.body, 'primary-light')
