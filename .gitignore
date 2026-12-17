@@ -92,6 +92,7 @@ scripts/nuke
 /paperless.conf
 /consume/
 /export/
+!/export/default-config.zip
 
 # this is where the compiled frontend is moved to.
 /src/documents/static/frontend/
