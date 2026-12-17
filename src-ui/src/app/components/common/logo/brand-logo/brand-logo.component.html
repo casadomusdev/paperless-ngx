@@ -1,4 +1,7 @@
-@if (customLogo) {
+@if (themedSvg) {
+  <span class="brand-logo" role="img" [attr.aria-label]="appTitle" [innerHTML]="themedSvg | safeHtml"
+    [attr.style]="'height:' + height + ';width:' + height"></span>
+} @else if (showRawUpload) {
   <img class="brand-logo" [src]="customLogo" [attr.alt]="appTitle"
     [attr.style]="'height:' + height" />
 } @else {

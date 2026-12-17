@@ -11,27 +11,32 @@ the login page header, and the rules the *Application logo* upload accepts.
 
 | Condition | Rendered |
 |-----------|----------|
-| An application logo is configured (UI → Configuration → General, or `PAPERLESS_APP_LOGO`) | `<img>` of that logo, `2rem` high, `object-fit: contain`, capped at `12rem` wide |
+| An **SVG** logo is configured (UI → Configuration → General, or `PAPERLESS_APP_LOGO`) | that SVG repainted in the brand palette, `2rem` square (see *Uploaded SVG logos are repainted*) |
+| An `jpg`/`png`/`gif` logo is configured, or an SVG that cannot be re-rendered | `<img>` of that logo, `2rem` high, `object-fit: contain`, capped at `12rem` wide |
 | No logo configured | The built-in CasaDesk mark |
 
 Because the uploaded logo wins, the CasaDesk mark is the default brand and every instance
-can replace it from the UI without a rebuild.
+can replace it from the UI without a rebuild — and an uploaded SVG keeps following the
+configured theme colour.
+
+### Brand palette
+
+Both logo variants (built-in mark and uploaded SVG) are painted from one palette, declared
+once on the component host in `brand-logo.component.scss`:
+
+| Palette | Value | Role |
+|---------|-------|------|
+| `--brand-backdrop` | `var(--pngx-primary-text-contrast)` | the topbar's own contrast text colour — white on dark theme colours, near-black on light ones |
+| `--brand-ink` | `hsl(var(--pngx-primary), var(--pngx-primary-lightness))` | exactly the configured theme colour |
+
+The backdrop carries the large shape so it separates from the theme-coloured topbar, while
+the ink — the part that reads as the logo — is the theme colour itself. Both derive from the
+theme tokens, so switching the theme colour repaints the mark immediately with no reload.
 
 ### Built-in CasaDesk mark
 
-The mark is a full-bleed disc with a cut-out glyph (`viewBox="0 0 1024 1024"`), drawn
-inline in `brand-logo.component.html` so both shapes can be coloured from the theme:
-
-| Shape | Fill | Result on the topbar |
-|-------|------|----------------------|
-| Disc (`.disc`) | `var(--pngx-primary-lighten-30)` | the theme hue, 30 % lighter |
-| Glyph (`.glyph`) | `hsl(var(--pngx-primary), var(--pngx-primary-lightness))` | exactly the configured theme colour |
-
-Both tones therefore follow the *theme colour* preference (or `PAPERLESS_UI_THEME_COLOR`);
-no JavaScript is involved, because `theme.scss` derives `--pngx-primary-lighten-30` from the
-same two variables the topbar background (`bg-primary`) uses. The fixed 30 % lightness
-delta keeps disc vs. background and glyph vs. disc separated for any configured colour —
-dark (default `#17541f`), mid-tone or light.
+A full-bleed disc with a cut-out glyph (`viewBox="0 0 1024 1024"`), drawn inline in
+`brand-logo.component.html`; the disc uses `--brand-backdrop`, the glyph `--brand-ink`.
 
 Sizes: the mark is `2rem` high (the previous Paperless leaf was 16 × 24 px); the brand's
 vertical padding is `py-2`, so the brand box stays inside the 56 px navbar
@@ -80,11 +85,35 @@ Logos are served via `/logo/<filename>` (`src/documents/views.py::serve_logo`) w
 Because the file is publicly reachable from the login page, strip EXIF metadata before
 uploading.
 
+## Uploaded SVG logos are repainted
+
+An uploaded **SVG** is not rendered as an `<img>`; `pngx-brand-logo` fetches the file and
+`themedSvgMarkup()` (`src-ui/src/app/utils/svg-theme.ts`) rebuilds it in the brand palette:
+
+- the source is **never trusted as markup** — it is parsed and re-created node by node from a
+  whitelist of shapes (`path`, `circle`, `rect`, `ellipse`, `line`, `polyline`, `polygon`,
+  `text`, `tspan`), `g` groups and geometry attributes. Scripts, event handlers, `href`,
+  `foreignObject`, `defs`/gradients, `clipPath` and `use` are dropped, so a stale file in the
+  media volume cannot inject anything into the page
+- the source colours are discarded; shapes are painted **in document order**: the first shape
+  becomes `--brand-backdrop` (the disc of a badge), every shape after it becomes `--brand-ink`
+  (the theme colour). A single-shape logo is painted entirely in ink
+- `fill="none"` shapes stay unfilled and are stroked in their role colour (`.brand-stroke`)
+- the viewBox is kept, or derived from `width`/`height` when absent
+
+Fallbacks: a non-SVG upload (`jpg`, `png`, `gif`) is shown as uploaded; an SVG that cannot be
+fetched or re-rendered is also shown as uploaded, so a logo never disappears. While the SVG is
+being fetched the built-in mark is shown, which keeps the brand box from collapsing.
+
+Known limits of the repaint: gradients, clip paths and `<use>` references are flattened away,
+and only the palette — not per-shape artwork — survives.
+
 ## Files
 
 | File | Role |
 |------|------|
 | `src-ui/src/app/components/common/logo/brand-logo/` | `pngx-brand-logo`: uploaded logo or CasaDesk mark, theme-coloured |
+| `src-ui/src/app/utils/svg-theme.ts` | whitelist rebuild + palette painting of uploaded SVGs |
 | `src-ui/src/app/utils/app-logo.ts` | shared `appLogoUrl()` resolution used by both logo components |
 | `src-ui/src/app/components/common/logo/logo.component.ts` | Paperless wordmark / uploaded logo on the dashboard and 404 page |
 | `src-ui/src/app/components/app-frame/app-frame.component.*` | topbar brand markup, title styling, slim-mode padding |

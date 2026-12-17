@@ -76,7 +76,7 @@ Bug fixes only get their own version entry when they address **upstream Paperles
 
 ### Application Branding
 
-**Topbar Brand, Title & SVG Logo Uploads** — The top navigation bar shows the logo uploaded in Configuration → General (2rem high) and, when no logo is configured, a built-in CasaDesk mark whose two tones come from the theme colour (disc = the theme hue lightened 30%, glyph = the theme colour), so it stays readable on any configured navbar colour. The application title sits next to it as a single line filling the brand height; the "by Paperless-ngx" byline is gone from the topbar and the login page. SVG logo uploads accept real-world files carrying camelCase attributes (`viewBox`, `preserveAspectRatio`, `gradientTransform`) and namespaced `xlink:href` references, while still rejecting scripts, event handlers and `javascript:` URIs.
+**Topbar Brand, Title & SVG Logo Uploads** — The top navigation bar shows the logo uploaded in Configuration → General, repainted in the theme palette: an uploaded SVG is fetched, rebuilt from a whitelist of safe SVG shapes and painted so the first shape takes the topbar's contrast text colour and every shape after it the theme colour. With no logo configured, a built-in CasaDesk mark is painted the same way (disc = contrast text colour, glyph = theme colour), so the mark stays readable on any configured navbar colour and follows a theme colour change live. The application title sits next to it as a single line filling the brand height; the "by Paperless-ngx" byline is gone from the topbar and the login page. SVG logo uploads accept real-world files carrying camelCase attributes (`viewBox`, `preserveAspectRatio`, `gradientTransform`) and namespaced `xlink:href` references, while still rejecting scripts, event handlers and `javascript:` URIs.
 → [Details](docs/rkc/app-branding.md)
 
 ### Mail System
@@ -257,18 +257,22 @@ Complete reference with types and defaults. → [Full details](docs/rkc/environm
 
 ## Version History
 
-- **v1.7.5** — Application branding: the topbar brand logo is now `pngx-brand-logo` —
-  the logo uploaded in Configuration → General when one is set (2rem high, contain), else a
-  built-in CasaDesk mark coloured from the theme tokens (disc = theme hue lightened 30%,
-  glyph = the theme colour) — and the application title is a single line that fills the
-  brand height. The "by Paperless-ngx" byline is removed from the topbar and the login page
-  (`base.html` + `base.css`); brand padding drops to `py-2` (slim mode `0.3rem`) so the
-  larger logo keeps the 56px navbar. SVG logo uploads now pass validation for real-world
-  files: `reject_dangerous_svg` matched its camelCase whitelist against lowercased names and
-  therefore rejected every `viewBox`/`preserveAspectRatio` SVG; matching is now
-  case-insensitive and namespaced `xlink:href` attributes are normalised, with scripts,
-  event handlers and `javascript:` URIs still rejected. New `pngx-brand-logo` component and
-  shared `appLogoUrl()` helper.
+- **v1.7.5** — Application branding: the topbar brand logo is now `pngx-brand-logo`, painted
+  from one theme palette (`--brand-backdrop` = the topbar's contrast text colour,
+  `--brand-ink` = the theme colour). An uploaded SVG is fetched and rebuilt from a whitelist
+  of safe shapes — scripts, event handlers, `href`, `foreignObject`, gradients and
+  `<use>` references are dropped — then painted in document order: first shape = backdrop,
+  every shape after it = ink; non-SVG uploads and SVGs that cannot be re-rendered are shown
+  as uploaded. With no logo configured a built-in CasaDesk mark is painted the same way. The
+  application title is a single line that fills the brand height. The "by Paperless-ngx"
+  byline is removed from the topbar and the login page (`base.html` + `base.css`); brand
+  padding drops to `py-2` (slim mode `0.3rem`) so the larger logo keeps the 56px navbar. SVG
+  logo uploads now pass validation for real-world files: `reject_dangerous_svg` matched its
+  camelCase whitelist against lowercased names and therefore rejected every
+  `viewBox`/`preserveAspectRatio` SVG; matching is now case-insensitive and namespaced
+  `xlink:href` attributes are normalised, with scripts, event handlers and `javascript:` URIs
+  still rejected. New `pngx-brand-logo` component, `themedSvgMarkup()` helper
+  (`src-ui/src/app/utils/svg-theme.ts`) and shared `appLogoUrl()` helper.
 - **v1.7.4** — Absolute date+time in the document detail view: the **Notes** tab footer
   and the **History** tab render the full date and time of an entry
   (`customDate:'longDate'` + `customDate:'shortTime'`) instead of relative

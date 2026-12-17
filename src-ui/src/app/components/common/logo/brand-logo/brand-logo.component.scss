@@ -1,10 +1,12 @@
-// RKC: Brand logo tones derived from the configured theme colour — the disc is the
-// theme hue lightened by 30%, the glyph is the theme colour itself, which keeps both
-// shapes readable against the theme-coloured topbar for any configured colour
+// RKC: Brand palette derived from the theme — the backdrop (disc, or the first shape of an
+// uploaded SVG) is the topbar's contrast text colour, the ink (glyph, or every shape after
+// the first) is the theme colour itself, so a theme colour change repaints the mark instantly
 :host {
   display: inline-flex;
   align-items: center;
   max-width: 12rem;
+  --brand-backdrop: var(--pngx-primary-text-contrast);
+  --brand-ink: hsl(var(--pngx-primary), var(--pngx-primary-lightness));
 }
 
 .brand-logo {
@@ -16,10 +18,29 @@
 
 svg.brand-logo {
   .disc {
-    fill: var(--pngx-primary-lighten-30);
+    fill: var(--brand-backdrop);
   }
 
   .glyph {
-    fill: hsl(var(--pngx-primary), var(--pngx-primary-lightness));
+    fill: var(--brand-ink);
+  }
+}
+
+// Re-rendered uploads are injected as markup, so they carry no encapsulation attribute
+:host ::ng-deep {
+  .brand-backdrop {
+    fill: var(--brand-backdrop);
+  }
+
+  .brand-backdrop.brand-stroke {
+    stroke: var(--brand-backdrop);
+  }
+
+  .brand-ink {
+    fill: var(--brand-ink);
+  }
+
+  .brand-ink.brand-stroke {
+    stroke: var(--brand-ink);
   }
 }
