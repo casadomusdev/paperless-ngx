@@ -12,4 +12,8 @@ export interface Workflow extends ObjectWithId {
   triggers: WorkflowTrigger[]
 
   actions: WorkflowAction[]
+
+  // RKC: lint codes from the API (`can_fire_repeatedly`, `no_outcome_webhook`) (v1.7.8)
+  warnings?: string[]
+  // /end RKC edit
 }

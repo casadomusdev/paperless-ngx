@@ -73,6 +73,9 @@ from documents.templating.filepath import validate_filepath_template_and_render
 from documents.templating.utils import convert_format_str_to_template_format
 from documents.validators import uri_validator
 from documents.validators import url_validator
+# RKC: workflow lint warnings on the workflow API (v1.7.8)
+from documents.workflow_lint import workflow_warnings
+# /end RKC edit
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -2549,6 +2552,11 @@ class WorkflowSerializer(serializers.ModelSerializer):
     triggers = WorkflowTriggerSerializer(many=True)
     actions = WorkflowActionSerializer(many=True)
 
+    # RKC: read-only lint codes the workflow editor renders inline (v1.7.8)
+    warnings = serializers.SerializerMethodField()
+
+    # /end RKC edit
+
     class Meta:
         model = Workflow
         fields = [
@@ -2558,7 +2566,17 @@ class WorkflowSerializer(serializers.ModelSerializer):
             "enabled",
             "triggers",
             "actions",
+            # RKC: workflow lint warnings (v1.7.8)
+            "warnings",
+            # /end RKC edit
         ]
+
+    # RKC: expose workflow lint warnings without ever blocking a save (v1.7.8)
+    def get_warnings(self, obj: Workflow) -> list[str]:
+        """Configuration warnings for this workflow, as stable codes."""
+        return workflow_warnings(obj)
+
+    # /end RKC edit
 
     def update_triggers_and_actions(self, instance: Workflow, triggers, actions):
         set_triggers = []

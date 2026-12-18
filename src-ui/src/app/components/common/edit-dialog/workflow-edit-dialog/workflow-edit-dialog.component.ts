@@ -65,6 +65,9 @@ import { SwitchComponent } from '../../input/switch/switch.component'
 import { TagsComponent } from '../../input/tags/tags.component'
 import { TextComponent } from '../../input/text/text.component'
 import { TextAreaComponent } from '../../input/textarea/textarea.component'
+// RKC: inline workflow lint warnings (v1.7.8)
+import { WorkflowLintComponent } from '../../workflow-lint/workflow-lint.component'
+// /end RKC edit
 import { EditDialogComponent } from '../edit-dialog.component'
 
 export const DOCUMENT_SOURCE_OPTIONS = [
@@ -390,6 +393,9 @@ const FILTER_HANDLERS: Record<TriggerFilterType, FilterHandler> = {
     PermissionsGroupComponent,
     PermissionsUserComponent,
     ConfirmButtonComponent,
+    // RKC: workflow lint warnings (v1.7.8)
+    WorkflowLintComponent,
+    // /end RKC edit
     FormsModule,
     ReactiveFormsModule,
     NgbAccordionModule,

@@ -63,7 +63,8 @@ paperless-ngx/
 │   │   │       └── README.md       # What the bundle is, how to regenerate it
 │   │   ├── management/commands/    # config_exporter.py, config_importer.py, config_init.py
 │   │   ├── post_consume.py         # RKC: shared post-consume hook runner (Re-run OCR, v1.7.6)
-│   │   ├── serialisers.py          # RKC: workflow email serializers, post_consume bulk method
+│   │   ├── workflow_lint.py        # RKC: workflow lint warnings (duplicate send, missing outcome webhook, v1.7.8)
+│   │   ├── serialisers.py          # RKC: workflow email serializers, workflow warnings field, post_consume bulk method
 │   │   ├── signals/handlers.py     # RKC: SSO, webhooks, email action
 │   │   ├── data_models.py          # RKC: ConsumableDocument metadata fields
 │   │   ├── templating/             # RKC: Jinja2 custom field context
@@ -104,6 +105,7 @@ paperless-ngx/
 │   │               ├── edit-dialog/ # RKC: mail account, workflow, correspondent
 │   │               ├── input/       # RKC: filter support on all input types
 │   │               ├── logo/brand-logo/ # RKC: topbar brand logo (uploaded logo or CasaDesk mark)
+│   │               ├── workflow-lint/ # RKC: workflow config warnings rendered in the editor (v1.7.8)
 │   │               └── custom-field-display/ # RKC: reusable filter component
 │   └── ...
 │
@@ -149,7 +151,7 @@ docs/rkc/ (16 files)
   ├── custom-field-filters.md       — UI: filter buttons for custom fields
   ├── duplicate-readd.md            — Processing: duplicate document handling
   ├── mail-system.md                — Mail: SMTP, Graph API, matching, metadata
-  ├── workflow-email.md             — Workflow: dynamic email templates
+  ├── workflow-email.md             — Workflow: dynamic email templates + configuration lint warnings
   ├── bug-fixes.md                  — Fixes: webhook, dashboard, tooltips, etc.
   └── environment-variables.md      — Reference: all RKC env vars
 ```

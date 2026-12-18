@@ -11641,6 +11641,22 @@
         </context-group>
       </trans-unit>
 
+      <!-- RKC: workflow lint warnings (v1.7.8) -->
+      <trans-unit id="rkc-workflow-lint-can-fire-repeatedly" datatype="html">
+        <source>This workflow can fire more than once for the same document. Add a &quot;Does not have these tags&quot; filter holding a tag the workflow assigns itself, so each document is notified only once.</source>
+        <target state="final">Dieser Workflow kann für dasselbe Dokument mehrfach auslösen. Fügen Sie einen Filter &quot;Hat diese Tags nicht&quot; mit einem Tag hinzu, das der Workflow selbst setzt, damit jedes Dokument nur einmal benachrichtigt wird.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/components/common/workflow-lint/workflow-lint.component.html</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="rkc-workflow-lint-no-outcome-webhook" datatype="html">
+        <source>Mail outcomes are only visible by reading the document. Configure the outcome webhook to receive the result of every send.</source>
+        <target state="final">Das Ergebnis des Mailversands ist nur im Dokument sichtbar. Konfigurieren Sie den Outcome-Webhook, um das Ergebnis jedes Versands zu erhalten.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/components/common/workflow-lint/workflow-lint.component.html</context>
+        </context-group>
+      </trans-unit>
+
       <!-- /end RKC edits -->
 
     </body>

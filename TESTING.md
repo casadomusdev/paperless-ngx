@@ -78,6 +78,42 @@ execution failures, and the task logging/re-raising behaviour.
    parser (Tesseract) and does not run the hook; *Re-run OCR* does not touch the
    archive.
 
+## Workflow lint warnings — Django tests
+
+The lint helper (`src/documents/workflow_lint.py`), its serializer exposure and
+the save behaviour are covered by Django tests. They need the app environment
+(`uv sync` from `src/`).
+
+```bash
+# From the repo root (pytest config lives in pyproject.toml)
+uv run pytest src/documents/tests/test_workflow_lint.py -v
+```
+
+Covered: Rule A fires for an email and for a webhook action without a negative
+tag filter and clears once the filter is set, a tag-only workflow produces no
+warnings, Rule B fires with an empty `MAIL_OUTCOME_WEBHOOK_URL` and is skipped
+while the setting is absent, and both `POST` and `PATCH` of a warned workflow
+still succeed.
+
+### Manual test scenarios
+
+1. **Rule A fires** — Configuration → Workflows: create a workflow with a
+   *Trigger Workflow On: Document Updated* trigger and an *Email* action, save
+   it, reopen it. A yellow warning appears in the Triggers section: the
+   workflow can fire more than once for the same document.
+2. **Rule A clears** — add an *Advanced filter* → *Does not have these tags*
+   holding a tag the workflow's own assignment action sets, save and reopen:
+   the warning is gone.
+3. **Tag-only workflow** — a workflow with only assignment/removal actions
+   shows no warning at all.
+4. **Rule B** — with `PAPERLESS_MAIL_OUTCOME_WEBHOOK_URL` unset, an email
+   workflow shows only the duplicate-send warning (Rule B is silent because the
+   setting does not exist yet). Once the setting exists and is empty, the email
+   workflow also warns about the missing outcome webhook; setting a URL clears
+   that line.
+5. **Saving is never blocked** — every one of the workflows above saves with the
+   *Save* button; the warning is informational only.
+
 ## Syntax / import check
 
 ```bash

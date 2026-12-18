@@ -3004,6 +3004,9 @@ class WorkflowViewSet(ModelViewSet):
         .prefetch_related(
             "triggers",
             "actions",
+            # RKC: lint reads each trigger's negative tag filter (v1.7.8)
+            "triggers__filter_has_not_tags",
+            # /end RKC edit
         )
     )
 

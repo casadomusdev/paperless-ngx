@@ -114,6 +114,9 @@ Bug fixes only get their own version entry when they address **upstream Paperles
 **Dynamic Workflow Email Templates** — Jinja2 templating for all 6 email fields (subject, body, to, from, cc, bcc) with custom field value placeholders. Includes HTML auto-detection, email validation with error tagging, and a fix for the upstream bug where `to` wasn't templated. New model fields: `from_address`, `cc`, `bcc`, `error_tag`. Templates referencing custom fields that are not yet set when the workflow fires log a warning and skip the send instead of propagating an HTTP 500.
 → [Details](docs/rkc/workflow-email.md)
 
+**Workflow Configuration Warnings** — The workflow editor lints the configuration being edited. A workflow with an email or webhook action and no *Does not have these tags* filter is flagged as able to fire more than once for the same document; an email workflow while no outcome webhook is configured is flagged as hiding its mail outcome. The rules live in one server-side helper (`documents/workflow_lint.py`) that returns stable codes (`can_fire_repeatedly`, `no_outcome_webhook`); the API exposes them as a read-only `warnings` field and the editor renders them inline next to the trigger/filter block. Warnings are advisory — they never block `POST`/`PATCH` and existing configurations keep working. `no_outcome_webhook` stays silent while `MAIL_OUTCOME_WEBHOOK_URL` is not defined in the settings.
+→ [Details](docs/rkc/workflow-email.md)
+
 ### Custom Field Enhancements
 
 **Custom Field Filter Buttons** — Quick filter buttons for custom field values on document detail page and card views. Works with all 10 field data types including null/empty values. Card views optionally show "FieldName: Value" format via environment variable.
@@ -263,6 +266,18 @@ Complete reference with types and defaults. → [Full details](docs/rkc/environm
 
 ## Version History
 
+- **v1.7.8** — Workflow lint warnings: the workflow editor shows the configuration
+  problems that produce duplicate mails, instead of leaving them to be discovered
+  after the fact. `documents/workflow_lint.py` returns stable codes —
+  `can_fire_repeatedly` (an email or webhook action exists and at least one
+  trigger sets no `filter_has_not_tags`, so the workflow can re-fire on the
+  document it modified) and `no_outcome_webhook` (an email action exists while
+  `MAIL_OUTCOME_WEBHOOK_URL` is empty, so the send result is only visible in the
+  document) — as a read-only `warnings` field of `WorkflowSerializer`, with
+  `triggers__filter_has_not_tags` prefetched on the viewset. The
+  `pngx-workflow-lint` component renders them inline in the editor's Triggers
+  section, translated from the locale files. Warnings never block a save; the
+  second rule stays silent while the outcome webhook setting does not exist.
 - **v1.7.7** — Reset to the default configuration: new `config_init` management
   command (registered in Docker) applies the bundle shipped in
   `src/documents/config_exchange/defaults/default-config.zip` through the
@@ -424,7 +439,7 @@ Complete reference with types and defaults. → [Full details](docs/rkc/environm
 | [`docs/rkc/orphaned-files-recovery.md`](docs/rkc/orphaned-files-recovery.md) | Troubleshooting: recovering documents with missing/moved files |
 | [`docs/rkc/duplicate-readd.md`](docs/rkc/duplicate-readd.md) | Duplicate document re-add with tagging, notes, trash handling |
 | [`docs/rkc/mail-system.md`](docs/rkc/mail-system.md) | Universal SMTP, Graph API, multi-mailbox, OAuth2, connection pooling, smart correspondents, metadata, processed mail UI |
-| [`docs/rkc/workflow-email.md`](docs/rkc/workflow-email.md) | Dynamic workflow email templates with Jinja2, HTML auto-detection, error tagging |
+| [`docs/rkc/workflow-email.md`](docs/rkc/workflow-email.md) | Dynamic workflow email templates with Jinja2, HTML auto-detection, error tagging; workflow lint warnings (`can_fire_repeatedly`, `no_outcome_webhook`) |
 | [`docs/rkc/bug-fixes.md`](docs/rkc/bug-fixes.md) | Webhook hostname fix, dashboard race condition, card date format, tooltip dark mode, pagination, text degradation fallback, malformed email From header |
 | [`docs/rkc/environment-variables.md`](docs/rkc/environment-variables.md) | Complete reference table of ALL RKC environment variables |
 | [`docs/rkc/config-export-import.md`](docs/rkc/config-export-import.md) | Configuration export/import commands, reset to the shipped defaults, merge semantics, options, limitations |

@@ -1,5 +1,35 @@
 # TODO
 
+## Workflow lint warnings (v1.7.8)
+
+### Phase 1 - backend helper
+- [x] `src/documents/workflow_lint.py` (`can_fire_repeatedly`, `no_outcome_webhook`)
+- [x] `WorkflowSerializer.warnings` method field
+- [x] `WorkflowViewSet` prefetch for the negative tag filter
+
+### Phase 2 - frontend
+- [x] `Workflow.warnings` in the data model
+- [x] `pngx-workflow-lint` component (+ spec)
+- [x] Render in the workflow editor Triggers accordion
+- [x] Locale entries (en_US + de_DE)
+
+### Phase 3 - tests
+- [x] `src/documents/tests/test_workflow_lint.py` (rules, API, saves)
+- [x] `ast.parse` syntax check + offline rule-logic check on the helper
+- [ ] Run the Django suite (needs an environment with dependencies)
+
+### Phase 4 - docs
+- [x] `docs/rkc/workflow-email.md` lint section (rules + why)
+- [x] `RKC_CUSTOMIZATIONS.md` paragraph + v1.7.8 entry
+- [x] `STRUCTURE.md`, `TESTING.md` manual check
+
+### Future improvements
+- Re-derive the warnings live in the editor (currently server-side only, so a
+  fix becomes visible after save + reopen)
+- Show the warning badge in the workflow list
+- Turn Rule B into an outcome-webhook check once the webhook task lands
+- Surface lint findings in `config_importer` output after an import
+
 ## config_init — reset to default config (v1.7.7)
 
 ### Phase 1 — command

@@ -27,6 +27,9 @@
         <div ngbAccordionCollapse>
           <div ngbAccordionBody>
             <ng-template>
+              <!-- RKC: lint warnings for this workflow, next to the trigger/filter block (v1.7.8) -->
+              <pngx-workflow-lint [warnings]="object?.warnings"></pngx-workflow-lint>
+              <!-- /end RKC edit -->
               <div class="d-flex">
                 <p class="p-2" i18n>Trigger Workflow On:</p>
                 <button type="button" class="btn btn-sm btn-outline-primary ms-auto mb-3" (click)="addTrigger()">

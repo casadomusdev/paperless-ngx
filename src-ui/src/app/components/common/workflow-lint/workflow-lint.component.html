@@ -1,0 +1,20 @@
+<!-- RKC: workflow lint warnings returned by the workflow API (v1.7.8) -->
+@if (shownWarnings.length) {
+  <div class="alert alert-warning workflow-lint mb-3" role="status">
+    <ul class="mb-0">
+      @for (warning of shownWarnings; track warning) {
+        <li>
+          @switch (warning) {
+            @case ('can_fire_repeatedly') {
+              <ng-container i18n>This workflow can fire more than once for the same document. Add a "Does not have these tags" filter holding a tag the workflow assigns itself, so each document is notified only once.</ng-container>
+            }
+            @case ('no_outcome_webhook') {
+              <ng-container i18n>Mail outcomes are only visible by reading the document. Configure the outcome webhook to receive the result of every send.</ng-container>
+            }
+          }
+        </li>
+      }
+    </ul>
+  </div>
+}
+<!-- /end RKC edit -->
