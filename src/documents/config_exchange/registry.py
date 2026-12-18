@@ -60,6 +60,10 @@ class ConfigModel:
     # not start running before they have been reviewed (opt out with
     # --keep-enabled).
     disable_field: str | None = None
+    # RKC: fields that are presentation/ordering metadata, not part of a row's
+    # identity — excluded from the signature so a re-import still matches (v1.7.9)
+    signature_exclude: tuple[str, ...] = ()
+    # /end RKC edit
     remap_hook: Callable | None = dataclass_field(default=None, compare=False)
 
 
@@ -105,6 +109,10 @@ CONFIG_MODELS: list[ConfigModel] = [
         WorkflowAction,
         "workflow_actions",
         strategy=SIGNATURE,
+        # RKC: action order is editable metadata; reordering must not turn an
+        # existing action into a new record on import (v1.7.9)
+        signature_exclude=("order",),
+        # /end RKC edit
         remap_hook=hook_workflow_action,
     ),
     ConfigModel(Workflow, "workflows", ("name",), disable_field="enabled"),

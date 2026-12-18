@@ -30,6 +30,38 @@
 - Turn Rule B into an outcome-webhook check once the webhook task lands
 - Surface lint findings in `config_importer` output after an import
 
+## Workflow action order (v1.7.9)
+
+### Phase 1 — model + migration
+- [x] `WorkflowAction.order` (`PositiveIntegerField`, default 0) + `Meta.ordering`
+- [x] `1078_workflowaction_order.py` (AddField, AlterModelOptions, pk backfill)
+
+### Phase 2 — API + engine
+- [x] `order` in `WorkflowActionSerializer`
+- [x] Comment in `run_workflows()` about the Meta ordering + deferred tag write
+
+### Phase 3 — UI
+- [x] `WorkflowAction.order` in `data/workflow-action.ts`
+- [x] `Sort order` input in the action form + FormControl + `addAction()`
+- [x] Drag-and-drop renumbers `order` instead of nulling ids (spec updated)
+- [x] Hint string in `messages.en_US.xlf` / `messages.de_DE.xlf`
+
+### Phase 4 — tests
+- [x] `tests/test_workflow_action_order.py` (execution order, pk tie-break,
+      API reorder round-trip, migration backfill)
+
+### Phase 5 — docs
+- [x] `docs/rkc/workflow-actions.md` (incl. Files Modified)
+- [x] `RKC_CUSTOMIZATIONS.md` paragraph + version entry + doc row
+- [x] `STRUCTURE.md`, `TESTING.md` manual check
+
+### Future improvements
+- Run the Django suite for `test_workflow_action_order` + `test_api_workflows`
+  (needs `uv sync`)
+- Run the src-ui jest spec for the workflow dialog (needs `pnpm install`)
+- Optional: show the order value in the workflows management list
+- Optional: `order` for workflow triggers, for symmetry with actions
+
 ## config_init — reset to default config (v1.7.7)
 
 ### Phase 1 — command

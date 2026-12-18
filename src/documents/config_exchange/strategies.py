@@ -125,6 +125,10 @@ class MergeStrategyMixin:
         if not index:
             for obj in cm.model.objects.all():
                 data = json.loads(serializers.serialize("json", [obj]))[0]["fields"]
+                # RKC: ordering metadata is not identity (v1.7.9)
+                for name in cm.signature_exclude:
+                    data.pop(name, None)
+                # /end RKC edit
                 index[field_signature(data)] = obj
         model_map: dict = {}
         for record in self._records_for(cm):
@@ -143,7 +147,13 @@ class MergeStrategyMixin:
             if cm.remap_hook is not None:
                 cm.remap_hook(remapped.scalars, self.maps)
             signature = field_signature(
-                signature_fields(cm.model, remapped.scalars, remapped.m2m),
+                signature_fields(
+                    cm.model,
+                    remapped.scalars,
+                    remapped.m2m,
+                    # RKC: ordering metadata is not identity (v1.7.9)
+                    exclude=cm.signature_exclude,
+                ),
             )
             existing = index.get(signature)
             if existing is not None:
@@ -363,18 +373,28 @@ def apply_m2m(instance, m2m: dict[str, list]) -> None:
         getattr(instance, name).set([value for value in values if value is not None])
 
 
-def signature_fields(model, scalars: dict, m2m: dict) -> dict:
+def signature_fields(
+    model,
+    scalars: dict,
+    m2m: dict,
+    exclude: tuple[str, ...] = (),
+) -> dict:
     """
     Build a field-name keyed dict for signature comparison.
 
     Records use foreign key attnames (owner_id) while Django's serializer emits
     field names (owner); normalise so both sides produce identical signatures.
+    ``exclude`` drops fields that describe presentation rather than identity.
     """
     merged = dict(scalars)
     for field in relation_fields(model):
         if not field.many_to_many and field.attname in merged:
             merged[field.name] = merged.pop(field.attname)
     merged.update(m2m)
+    # RKC: drop fields that are presentation, not identity (v1.7.9)
+    for name in exclude:
+        merged.pop(name, None)
+    # /end RKC edit
     return merged
 
 

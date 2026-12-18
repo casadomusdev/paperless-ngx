@@ -254,17 +254,44 @@ describe('WorkflowEditDialogComponent', () => {
     expect(component.object.actions.length).toEqual(2)
   })
 
-  it('should update order and remove ids from actions on drag n drop', () => {
-    const action1 = workflow.actions[0]
-    const action2 = workflow.actions[1]
-    component.object = workflow
+  it('should renumber the order of actions on drag n drop', () => {
+    const action1: WorkflowAction = {
+      id: 1,
+      type: WorkflowActionType.Assignment,
+      order: 0,
+    }
+    const action2: WorkflowAction = {
+      id: 2,
+      type: WorkflowActionType.Assignment,
+      order: 1,
+    }
+    component.object = Object.assign({}, workflow, {
+      triggers: [],
+      actions: [action1, action2],
+    })
     component.ngOnInit()
     component.onActionDrop({ previousIndex: 0, currentIndex: 1 } as CdkDragDrop<
       WorkflowAction[]
     >)
     expect(component.object.actions).toEqual([action2, action1])
-    expect(action1.id).toBeNull()
-    expect(action2.id).toBeNull()
+    // the actions keep their ids, the dropped position is written as the order
+    expect(component.actionFields.at(0).get('id').value).toEqual(action2.id)
+    expect(component.actionFields.at(1).get('id').value).toEqual(action1.id)
+    expect(component.actionFields.at(0).get('order').value).toEqual(0)
+    expect(component.actionFields.at(1).get('order').value).toEqual(1)
+  })
+
+  it('should append new actions with the next order', () => {
+    component.object = Object.assign({}, workflow, {
+      triggers: [],
+      actions: [
+        { id: 1, type: WorkflowActionType.Assignment, order: 0 },
+        { id: 2, type: WorkflowActionType.Assignment, order: 1 },
+      ],
+    })
+    component.ngOnInit()
+    component.addAction()
+    expect(component.actionFields.at(2).get('order').value).toEqual(2)
   })
 
   it('should not include auto matching in algorithms', () => {

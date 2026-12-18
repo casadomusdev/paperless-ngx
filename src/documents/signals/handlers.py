@@ -1644,6 +1644,13 @@ def run_workflows(
 
         if matching.document_matches_workflow(document, workflow, trigger_type):
             action: WorkflowAction
+            # RKC: Actions run in `WorkflowAction.Meta.ordering` = ("order", "pk"),
+            # i.e. the sequence shown in the workflow dialog. Tag assignment and
+            # removal only collect ids in doc_tag_ids; the single
+            # document.tags.set(doc_tag_ids) below applies them, so the order
+            # decides when the email/webhook side effects happen and never which
+            # tags end up on the document (v1.7.9)
+            # /end RKC edit
             for action in workflow.actions.all():
                 message = f"Applying {action} from {workflow}"
                 if not use_overrides:

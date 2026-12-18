@@ -180,6 +180,24 @@ class TestConfigExchange(DirectoriesMixin, TestCase):
             1,
         )
 
+    def test_reimport_matches_action_after_reorder(self) -> None:
+        """
+        GIVEN:
+            - An exported configuration
+        WHEN:
+            - An action is reordered and the configuration is imported again
+        THEN:
+            - The existing action is matched, no duplicate is created
+        """
+        self._export()
+        self._import()
+        WorkflowAction.objects.filter(pk=self.action.pk).update(order=5)
+        self._import()
+        self.assertEqual(
+            WorkflowAction.objects.filter(assign_title="new title").count(),
+            1,
+        )
+
     def test_import_disables_workflows_and_mail_rules(self) -> None:
         """Imported automations must not run until they have been reviewed."""
         self._export()

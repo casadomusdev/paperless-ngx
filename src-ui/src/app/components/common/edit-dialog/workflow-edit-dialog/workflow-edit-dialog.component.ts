@@ -1093,6 +1093,9 @@ export class WorkflowEditDialogComponent
       new FormGroup({
         id: new FormControl(action.id),
         type: new FormControl(action.type),
+        // RKC: explicit execution order, ascending (v1.7.9)
+        order: new FormControl(action.order),
+        // /end RKC edit
         assign_title: new FormControl(action.assign_title),
         assign_tags: new FormControl(action.assign_tags),
         assign_owner: new FormControl(action.assign_owner),
@@ -1233,6 +1236,9 @@ export class WorkflowEditDialogComponent
     }
     const action: WorkflowAction = {
       type: WorkflowActionType.Assignment,
+      // RKC: a new action is appended, so it gets the next order (v1.7.9)
+      order: this.object.actions.length,
+      // /end RKC edit
       assign_title: null,
       assign_tags: [],
       assign_document_type: null,
@@ -1307,11 +1313,13 @@ export class WorkflowEditDialogComponent
     const actionField = this.actionFields.at(event.previousIndex)
     this.actionFields.removeAt(event.previousIndex)
     this.actionFields.insert(event.currentIndex, actionField)
-    // removing id will effectively re-create the actions in this order
-    this.object.actions.forEach((a) => (a.id = null))
-    this.actionFields.controls.forEach((c) =>
-      c.get('id').setValue(null, { emitEvent: false })
+    // RKC: the dropped position is the execution order, so renumber the order
+    // field of every action (v1.7.9)
+    this.object.actions.forEach((a, i) => (a.order = i))
+    this.actionFields.controls.forEach((c, i) =>
+      c.get('order').setValue(i, { emitEvent: false })
     )
+    // /end RKC edit
   }
 
   save(): void {

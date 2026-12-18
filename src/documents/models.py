@@ -1352,6 +1352,18 @@ class WorkflowAction(models.Model):
         default=WorkflowActionType.ASSIGNMENT,
     )
 
+    # RKC: Explicit action order — the sequence the admin shows is the sequence
+    # run_workflows() executes (v1.7.9)
+    order = models.PositiveIntegerField(
+        _("order"),
+        default=0,
+        help_text=_(
+            "The order in which this action is executed, ascending. "
+            "Actions with the same order run in creation order.",
+        ),
+    )
+    # /end RKC edit
+
     assign_title = models.TextField(
         _("assign title"),
         null=True,
@@ -1575,6 +1587,10 @@ class WorkflowAction(models.Model):
     class Meta:
         verbose_name = _("workflow action")
         verbose_name_plural = _("workflow actions")
+        # RKC: run_workflows() iterates workflow.actions.all(), so this ordering
+        # is what decides the executed sequence (v1.7.9)
+        ordering = ("order", "pk")
+        # /end RKC edit
 
     def __str__(self):
         return f"WorkflowAction {self.pk}"

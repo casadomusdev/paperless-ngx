@@ -44,6 +44,9 @@ export interface WorkflowActionWebhook extends ObjectWithId {
 export interface WorkflowAction extends ObjectWithId {
   type: WorkflowActionType
 
+  // RKC: explicit execution order, ascending (v1.7.9)
+  order?: number
+
   assign_title?: string
 
   assign_tags?: number[] // Tag.id

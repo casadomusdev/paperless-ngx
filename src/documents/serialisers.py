@@ -2456,6 +2456,9 @@ class WorkflowActionSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "type",
+            # RKC: expose the explicit action order to the API (v1.7.9)
+            "order",
+            # /end RKC edit
             "assign_title",
             "assign_tags",
             "assign_correspondent",

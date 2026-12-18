@@ -114,6 +114,38 @@ still succeed.
 5. **Saving is never blocked** — every one of the workflows above saves with the
    *Save* button; the warning is informational only.
 
+## Workflow action order — Django tests
+
+Action ordering (`WorkflowAction.order` + `Meta.ordering`) is covered by
+`src/documents/tests/test_workflow_action_order.py`. It needs the app
+environment (`uv sync` from `src/`).
+
+```bash
+# From the repo root (pytest config lives in pyproject.toml)
+uv run pytest src/documents/tests/test_workflow_action_order.py -v
+uv run pytest src/documents/tests/test_api_workflows.py -v   # regression guard
+```
+
+Covered: execution follows `order` even when the actions were created in the
+opposite primary-key order, equal orders fall back to creation order, a tag
+assignment still lands on the document when it is the last action of the run,
+a reorder round-trips through `PATCH /api/workflows/{id}/`, and the migration
+numbers existing actions by primary key.
+
+### Manual test scenarios
+
+1. **Order wins over creation order** — in *Configuration → Workflows*, create
+   two actions on one workflow; set the second one's *Sort order* to `0` and the
+   first one's to `1`. Save, and confirm the dialog reopens with the same
+   sequence. Trigger the workflow (e.g. patch a matching document) and confirm
+   in the worker log that the actions are applied in that sequence.
+2. **Drag and drop** — drag the lower action to the top; the *Sort order* fields
+   renumber and, after saving, the worker log shows the new sequence. The action
+   ids stay the same (no re-creation).
+3. **Existing configuration** — after upgrading, open an existing multi-action
+   workflow: the order values are `0..n-1` in the sequence it had before, and a
+   workflow run behaves as before.
+
 ## Syntax / import check
 
 ```bash

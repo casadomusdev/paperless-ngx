@@ -16,6 +16,7 @@ paperless-ngx/
 ├── docs/                           # Documentation
 │   ├── rkc/                        # RKC customization detail docs
 │   │   ├── ai-ocr.md
+│   │   ├── post-consume-rerun.md   # Re-run OCR from the UI, hook contract, bulk-edit API
 │   │   ├── app-branding.md         # Topbar brand logo, title, login page, SVG upload rules
 │   │   ├── orphaned-files-recovery.md
 │   │   ├── pdf-editor-restriction.md
@@ -28,6 +29,7 @@ paperless-ngx/
 │   │   ├── duplicate-readd.md
 │   │   ├── mail-system.md
 │   │   ├── workflow-email.md
+│   │   ├── workflow-actions.md       # Explicit workflow action order
 │   │   ├── bug-fixes.md
 │   │   └── environment-variables.md
 │   ├── administration.md
@@ -46,7 +48,7 @@ paperless-ngx/
 │   ├── documents/                  # Document management app
 │   │   ├── views.py                # RKC: PDF editor, saved views, UI settings
 │   │   ├── consumer.py             # RKC: duplicate re-add, mail metadata
-│   │   ├── models.py               # RKC: workflow email fields, PendingEmail model
+│   │   ├── models.py               # RKC: workflow email fields, action order, PendingEmail model
 │   │   ├── mail.py                 # RKC: unified email sending with inline retry
 │   │   ├── email_queue.py          # RKC: email send queue processing with retry (NEW)
 │   │   ├── email_queue_api.py      # RKC: PendingEmail REST API (NEW)
@@ -68,6 +70,7 @@ paperless-ngx/
 │   │   ├── signals/handlers.py     # RKC: SSO, webhooks, email action
 │   │   ├── data_models.py          # RKC: ConsumableDocument metadata fields
 │   │   ├── templating/             # RKC: Jinja2 custom field context
+│   │   ├── tests/                  # RKC: test_workflow_action_order.py, test_config_init.py, ...
 │   │   └── migrations/
 │   └── paperless_mail/             # Mail system app
 │       ├── models.py               # RKC: SMTP fields, FROM_SMART, PROCESS_ALL
@@ -137,7 +140,7 @@ RKC_CUSTOMIZATIONS.md (232 lines)
   ├── Maintenance Notes
   └── Links to detailed docs ↓
 
-docs/rkc/ (16 files)
+docs/rkc/ (17 files)
   ├── ai-ocr.md                     — Processing: AI OCR post-consumption hook
   ├── post-consume-rerun.md         — Processing: Re-run OCR (post-consume script) from the UI
   ├── app-branding.md               — Branding: topbar logo, title, login page, SVG uploads
@@ -152,6 +155,7 @@ docs/rkc/ (16 files)
   ├── duplicate-readd.md            — Processing: duplicate document handling
   ├── mail-system.md                — Mail: SMTP, Graph API, matching, metadata
   ├── workflow-email.md             — Workflow: dynamic email templates + configuration lint warnings
+  ├── workflow-actions.md           — Workflow: explicit action order
   ├── bug-fixes.md                  — Fixes: webhook, dashboard, tooltips, etc.
   └── environment-variables.md      — Reference: all RKC env vars
 ```

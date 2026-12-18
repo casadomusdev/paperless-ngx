@@ -2472,6 +2472,15 @@
         </context-group>
       </trans-unit>
       
+      <!-- Workflow action order (v1.7.9) -->
+      <trans-unit id="rkc-workflow-action-order-hint" datatype="html">
+        <source>Actions run in ascending order. Dragging an action renumbers them.</source>
+        <target state="final">Actions run in ascending order. Dragging an action renumbers them.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/components/common/edit-dialog/workflow-edit-dialog/workflow-edit-dialog.component.html</context>
+        </context-group>
+      </trans-unit>
+
       <!-- RKC: Date+time format options (v1.0.21) -->
       <trans-unit id="rkc-date-format-short-time" datatype="html">
         <source>Short with time: <x id="INTERPOLATION" equiv-text="{{today | customDate:'short':null:computedDateLocale}}"/></source>

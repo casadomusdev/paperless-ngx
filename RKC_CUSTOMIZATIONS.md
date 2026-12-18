@@ -117,6 +117,9 @@ Bug fixes only get their own version entry when they address **upstream Paperles
 **Workflow Configuration Warnings** — The workflow editor lints the configuration being edited. A workflow with an email or webhook action and no *Does not have these tags* filter is flagged as able to fire more than once for the same document; an email workflow while no outcome webhook is configured is flagged as hiding its mail outcome. The rules live in one server-side helper (`documents/workflow_lint.py`) that returns stable codes (`can_fire_repeatedly`, `no_outcome_webhook`); the API exposes them as a read-only `warnings` field and the editor renders them inline next to the trigger/filter block. Warnings are advisory — they never block `POST`/`PATCH` and existing configurations keep working. `no_outcome_webhook` stays silent while `MAIL_OUTCOME_WEBHOOK_URL` is not defined in the settings.
 → [Details](docs/rkc/workflow-email.md)
 
+**Explicit Workflow Action Order** — Every workflow action carries an `order` (`WorkflowAction.Meta.ordering = ("order", "pk")`), so the sequence the workflow dialog shows is the sequence `run_workflows()` executes; ties fall back to creation order and an existing installation keeps its effective order through a primary-key backfill. The order is editable per action in the dialog (with drag-and-drop renumbering the fields) and through the API. Tags of a run are still collected during the action loop and written once with `document.tags.set()` afterwards, so the order decides when the email and webhook side effects happen, never when tags are written.
+→ [Details](docs/rkc/workflow-actions.md)
+
 ### Custom Field Enhancements
 
 **Custom Field Filter Buttons** — Quick filter buttons for custom field values on document detail page and card views. Works with all 10 field data types including null/empty values. Card views optionally show "FieldName: Value" format via environment variable.
@@ -278,6 +281,18 @@ Complete reference with types and defaults. → [Full details](docs/rkc/environm
   `pngx-workflow-lint` component renders them inline in the editor's Triggers
   section, translated from the locale files. Warnings never block a save; the
   second rule stays silent while the outcome webhook setting does not exist.
+- **v1.7.9** — Explicit workflow action order: `WorkflowAction.order`
+  (`PositiveIntegerField`, default 0) with `Meta.ordering = ("order", "pk")`,
+  so `run_workflows()` executes the sequence the workflow dialog shows instead of
+  the arbitrary primary-key order — deleting and re-adding an action keeps its
+  visible position. The migration numbers every existing action `0..n-1` within
+  its workflow by primary key, so current instances behave identically. `order`
+  is exposed on `WorkflowActionSerializer` (single action and nested workflow
+  payloads), editable per action in the workflow dialog, and drag-and-drop now
+  renumbers the order fields instead of re-creating the actions. Tag assignment
+  and removal still collect ids and write them once after the action loop, so
+  ordering changes when email/webhook side effects happen, not which tags end up
+  on the document. Detail: `docs/rkc/workflow-actions.md`.
 - **v1.7.7** — Reset to the default configuration: new `config_init` management
   command (registered in Docker) applies the bundle shipped in
   `src/documents/config_exchange/defaults/default-config.zip` through the
@@ -440,6 +455,7 @@ Complete reference with types and defaults. → [Full details](docs/rkc/environm
 | [`docs/rkc/duplicate-readd.md`](docs/rkc/duplicate-readd.md) | Duplicate document re-add with tagging, notes, trash handling |
 | [`docs/rkc/mail-system.md`](docs/rkc/mail-system.md) | Universal SMTP, Graph API, multi-mailbox, OAuth2, connection pooling, smart correspondents, metadata, processed mail UI |
 | [`docs/rkc/workflow-email.md`](docs/rkc/workflow-email.md) | Dynamic workflow email templates with Jinja2, HTML auto-detection, error tagging; workflow lint warnings (`can_fire_repeatedly`, `no_outcome_webhook`) |
+| [`docs/rkc/workflow-actions.md`](docs/rkc/workflow-actions.md) | Explicit workflow action order — model field + ordering, pk backfill, API field, dialog input and drag-and-drop renumbering, tag-write semantics |
 | [`docs/rkc/bug-fixes.md`](docs/rkc/bug-fixes.md) | Webhook hostname fix, dashboard race condition, card date format, tooltip dark mode, pagination, text degradation fallback, malformed email From header |
 | [`docs/rkc/environment-variables.md`](docs/rkc/environment-variables.md) | Complete reference table of ALL RKC environment variables |
 | [`docs/rkc/config-export-import.md`](docs/rkc/config-export-import.md) | Configuration export/import commands, reset to the shipped defaults, merge semantics, options, limitations |
