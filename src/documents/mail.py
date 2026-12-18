@@ -130,14 +130,21 @@ def create_mail_send_note(
     error_msg: str | None = None,
     user=None,
     webhook_note: str | None = None,
+    outcome_webhook_note: str | None = None,
+    timestamp: str | None = None,
 ) -> None:
     """
     Attach a system note to the document recording the mail send outcome.
     Logs a warning if note creation fails but does not raise.
+
+    timestamp: optional pre-computed ``YYYY-MM-DDTHH:MM:SS`` stamp, so the note
+    and the outcome webhook payload report the same moment.  Defaults to now.
     """
     from django.utils import timezone as tz
     from documents.models import Note
-    _ts = tz.localtime(tz.now()).strftime("%Y-%m-%dT%H:%M:%S")
+    # RKC: Accept a caller-supplied timestamp (v1.7.10)
+    _ts = timestamp or tz.localtime(tz.now()).strftime("%Y-%m-%dT%H:%M:%S")
+    # /end RKC edit
     if success:
         note_text = f"[{_ts}] Mail to {to_str} — OK"
     else:
@@ -149,6 +156,10 @@ def create_mail_send_note(
     # RKC: Append webhook outcome as second line when configured (v1.4.0)
     if webhook_note is not None:
         note_text += f"\n  Webhook \u2192 {webhook_note}"
+    # /end RKC edit
+    # RKC: Append the mail outcome webhook result as its own line (v1.7.10)
+    if outcome_webhook_note is not None:
+        note_text += f"\n  Outcome webhook \u2192 {outcome_webhook_note}"
     # /end RKC edit
     try:
         Note.objects.create(note=note_text, document=document, user=user)

@@ -1,5 +1,26 @@
 # TODO
 
+## Mail outcome webhook (v1.7.10) — SHIPPED
+- [x] `src/documents/mail_outcome.py` — event constants, payload builder,
+      `get_mail_uid()`, `fire_mail_outcome_webhook()` (10 s timeout, one retry)
+- [x] `email_action()` fires `mail_sent` / `mail_failed`; the email queue fires
+      `mail_sent` on a late success and `mail_abandoned` (with `attempts`)
+- [x] `create_mail_send_note()` shares the timestamp and adds an
+      `Outcome webhook → …` line
+- [x] Tests `test_mail_outcome_webhook.py`, `test_mail_outcome_queue.py`
+- [x] `ast.parse` syntax check + offline delivery-logic check
+- [x] Docs `docs/rkc/mail-outcome-webhook.md`, env tables, v1.7.10 entry
+- [ ] Run the Django suite for both new test modules (needs an environment with
+      dependencies)
+
+### Future improvements
+- Fire the outcome webhook for manual sends from the document view
+  (`views.email_documents()`) once a consumer needs those events.
+- Store the rendered subject on `PendingEmail` so `mail_abandoned` never carries
+  an unrendered template.
+- Optional second delivery attempt with backoff, or a dead-letter table, if a
+  consumer ever needs at-least-once delivery.
+
 ## Workflow lint warnings (v1.7.8)
 
 ### Phase 1 - backend helper
@@ -27,7 +48,7 @@
 - Re-derive the warnings live in the editor (currently server-side only, so a
   fix becomes visible after save + reopen)
 - Show the warning badge in the workflow list
-- Turn Rule B into an outcome-webhook check once the webhook task lands
+- Turn Rule B into an outcome-webhook check (done: the webhook landed in v1.7.10)
 - Surface lint findings in `config_importer` output after an import
 
 ## Workflow action order (v1.7.9)

@@ -19,6 +19,10 @@ Comprehensive mail system overhaul: universal SMTP sending, Microsoft Graph API 
 | `PAPERLESS_MAIL_SEND_WEBHOOK_URL` | String | `""` | URL to POST a JSON payload containing all email fields + base64 attachments after every successful send. No-op when empty |
 | `PAPERLESS_MAIL_SEND_WEBHOOK_TOKEN` | String | `""` | Bearer token (or any secret) sent in the webhook auth header. No-op when empty |
 | `PAPERLESS_MAIL_SEND_WEBHOOK_TOKEN_HEADER` | String | `"Authorization"` | HTTP header name used to carry `PAPERLESS_MAIL_SEND_WEBHOOK_TOKEN`. Change when the receiving endpoint expects a non-standard header (e.g. `X-Api-Key`) |
+| `PAPERLESS_MAIL_OUTCOME_WEBHOOK_URL` | String | `""` | URL to POST one outcome event per workflow mail (`mail_sent`/`mail_failed`/`mail_abandoned`). No-op when empty → [Mail Outcome Webhook](mail-outcome-webhook.md) |
+| `PAPERLESS_MAIL_OUTCOME_WEBHOOK_TOKEN` | String | `""` | Token sent in the outcome webhook auth header. No-op when empty |
+| `PAPERLESS_MAIL_OUTCOME_WEBHOOK_TOKEN_HEADER` | String | `"Authorization"` | HTTP header name used to carry the outcome webhook token |
+| `PAPERLESS_MAIL_UID_FIELD_ID` | String | `""` | Custom field (pk or name) whose value is posted as `mail_uid` in outcome events. Empty omits the key |
 
 
 ## Architecture Overview
@@ -613,6 +617,8 @@ PAPERLESS_MAIL_SEND_WEBHOOK_TOKEN_HEADER=X-Api-Key
 - A `WARNING` is logged so the event is visible in the paperless worker log
 - The webhook failure **never prevents the email from being recorded as sent** — it is cosmetic/informational only
 
+**See also**: the separate [Mail Outcome Webhook](mail-outcome-webhook.md) (v1.7.10) posts a small status event (`mail_sent` / `mail_failed` / `mail_abandoned`) after the tag decision instead of the email content, so a consumer can be event-driven rather than polling the document.
+
 ---
 
 ## 16. Email Send Queue with Retry (v1.5.0)
@@ -669,6 +675,7 @@ After `max_attempts` (default 50) the email is marked `ABANDONED`:
 - Permanent failure tag applied
 - Permanent failure note created on the document
 - Logged at ERROR level
+- One `mail_abandoned` event posted to the [Mail Outcome Webhook](mail-outcome-webhook.md) with the reason and the attempt count
 
 Admins can view and manage abandoned emails via the Email Queue dialog on the Mail Settings page.
 
@@ -720,6 +727,7 @@ PAPERLESS_MAIL_QUEUE_CRON=disable
 
 ## Version History
 
+- **v1.7.10**: Mail outcome webhook — `mail_sent` / `mail_failed` / `mail_abandoned` events posted to `PAPERLESS_MAIL_OUTCOME_WEBHOOK_URL` after the tag decision (queued retries and abandoned mails included); payload carries `document_id`, `recipients`, `subject`, optional `mail_uid`, `sent_at`, `error` and `attempts`; one retry at a 10 s timeout, result appended to the send note. See [Mail Outcome Webhook](mail-outcome-webhook.md)
 - **v1.5.5**: Email validation failure tag fix — `error_tag` was silently overwritten by `document.tags.set()` because the email validation failure path used `document.tags.add()` instead of mutating `doc_tag_ids`; fixed to use `doc_tag_ids.append()`. Also added global `PAPERLESS_MAIL_SEND_FAILURE_TAG_ID` / `PAPERLESS_MAIL_SEND_SUCCESS_TAG_ID` handling to the email validation failure path for consistency with recipient verification and send failure paths
 - **v1.5.0**: Email send queue with retry — `PendingEmail` model stores failed outgoing emails; `process_pending_emails()` Celery Beat task retries with exponential backoff (5min→24h, up to 50 attempts); templates re-rendered with fresh document context on each retry; inline retry (2×2s/4s) in `send_email()` catches transient blips; admin UI dialog on Mail Settings page; `IsAdminUser` permission
 - **v1.4.0**: Mail send webhook — `fire_mail_send_webhook()` POSTs full JSON payload (all fields + base64 attachments + `document_id` per attachment) to `PAPERLESS_MAIL_SEND_WEBHOOK_URL` after every successful send; outcome appended as second line to send note when `PAPERLESS_MAIL_SEND_ADD_NOTE` is enabled

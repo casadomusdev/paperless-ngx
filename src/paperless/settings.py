@@ -1619,6 +1619,20 @@ MAIL_SEND_WEBHOOK_TOKEN_HEADER = os.getenv(
 )
 # /end RKC edit
 
+# RKC: Mail outcome webhook — one status-shaped event per send outcome (v1.7.10)
+# MAIL_OUTCOME_WEBHOOK_URL: target endpoint URL; empty string disables the feature.
+# MAIL_OUTCOME_WEBHOOK_TOKEN: optional token/API-key value sent as a request header.
+# MAIL_OUTCOME_WEBHOOK_TOKEN_HEADER: header name for the token (default "Authorization").
+# MAIL_UID_FIELD_ID: custom field (primary key, or name) whose value is posted as
+#                    "mail_uid"; empty string omits the field from the payload.
+MAIL_OUTCOME_WEBHOOK_URL = os.getenv("PAPERLESS_MAIL_OUTCOME_WEBHOOK_URL", "")
+MAIL_OUTCOME_WEBHOOK_TOKEN = os.getenv("PAPERLESS_MAIL_OUTCOME_WEBHOOK_TOKEN", "")
+MAIL_OUTCOME_WEBHOOK_TOKEN_HEADER = os.getenv(
+    "PAPERLESS_MAIL_OUTCOME_WEBHOOK_TOKEN_HEADER", "Authorization"
+)
+MAIL_UID_FIELD_ID = os.getenv("PAPERLESS_MAIL_UID_FIELD_ID", "")
+# /end RKC edit
+
 # RKC: Email send queue retry configuration (v1.5.0)
 # Controls how failed outgoing emails are retried via the PendingEmail queue.
 MAIL_RETRY_MAX_ATTEMPTS = int(os.getenv("PAPERLESS_MAIL_RETRY_MAX_ATTEMPTS", "50"))

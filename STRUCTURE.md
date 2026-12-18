@@ -28,6 +28,7 @@ paperless-ngx/
 │   │   ├── config-export-import.md
 │   │   ├── duplicate-readd.md
 │   │   ├── mail-system.md
+│   │   ├── mail-outcome-webhook.md  # Mail outcome events (mail_sent/failed/abandoned)
 │   │   ├── workflow-email.md
 │   │   ├── workflow-actions.md       # Explicit workflow action order
 │   │   ├── bug-fixes.md
@@ -50,6 +51,7 @@ paperless-ngx/
 │   │   ├── consumer.py             # RKC: duplicate re-add, mail metadata
 │   │   ├── models.py               # RKC: workflow email fields, action order, PendingEmail model
 │   │   ├── mail.py                 # RKC: unified email sending with inline retry
+│   │   ├── mail_outcome.py         # RKC: mail outcome webhook (mail_sent/failed/abandoned)
 │   │   ├── email_queue.py          # RKC: email send queue processing with retry (NEW)
 │   │   ├── email_queue_api.py      # RKC: PendingEmail REST API (NEW)
 │   │   ├── config_exchange/        # RKC: config export/import + reset to defaults (NEW)
@@ -67,7 +69,8 @@ paperless-ngx/
 │   │   ├── post_consume.py         # RKC: shared post-consume hook runner (Re-run OCR, v1.7.6)
 │   │   ├── workflow_lint.py        # RKC: workflow lint warnings (duplicate send, missing outcome webhook, v1.7.8)
 │   │   ├── serialisers.py          # RKC: workflow email serializers, workflow warnings field, post_consume bulk method
-│   │   ├── signals/handlers.py     # RKC: SSO, webhooks, email action
+│   │   ├── signals/handlers.py     # RKC: SSO, webhooks, email action, outcome events
+│   │   ├── tests/                  # Django tests (incl. mail_outcome webhook + queue events)
 │   │   ├── data_models.py          # RKC: ConsumableDocument metadata fields
 │   │   ├── templating/             # RKC: Jinja2 custom field context
 │   │   ├── tests/                  # RKC: test_workflow_action_order.py, test_config_init.py, ...

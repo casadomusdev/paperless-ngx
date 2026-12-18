@@ -38,6 +38,10 @@ Complete reference of all environment variables introduced by RKC customizations
 | `PAPERLESS_MAIL_SEND_FAILURE_TAG_ID` | Integer | None | Tag ID to apply when email fails to send | [Mail System](mail-system.md) |
 | `PAPERLESS_MAIL_SEND_ADD_NOTE` | Boolean | `false` | Attach system note on every send attempt | [Mail System](mail-system.md) |
 | `PAPERLESS_MAIL_VERIFY_RECIPIENT` | String | `"dns"` | Recipient domain verification: `none`, `dns`, `dns+smtp` | [Mail System](mail-system.md) |
+| `PAPERLESS_MAIL_OUTCOME_WEBHOOK_URL` | String | `""` | URL to POST one outcome event per workflow mail (`mail_sent`/`mail_failed`/`mail_abandoned`); empty disables it | [Outcome Webhook](mail-outcome-webhook.md) |
+| `PAPERLESS_MAIL_OUTCOME_WEBHOOK_TOKEN` | String | `""` | Token value sent in the outcome webhook auth header | [Outcome Webhook](mail-outcome-webhook.md) |
+| `PAPERLESS_MAIL_OUTCOME_WEBHOOK_TOKEN_HEADER` | String | `"Authorization"` | HTTP header name carrying the outcome webhook token | [Outcome Webhook](mail-outcome-webhook.md) |
+| `PAPERLESS_MAIL_UID_FIELD_ID` | String | `""` | Custom field (pk or name) whose value is posted as `mail_uid`; empty omits the key | [Outcome Webhook](mail-outcome-webhook.md) |
 | `PAPERLESS_MAIL_RETRY_MAX_ATTEMPTS` | Integer | `50` | Maximum retry attempts before abandoning a queued email | [Mail System](mail-system.md#16-email-send-queue-with-retry-v150) |
 | `PAPERLESS_MAIL_RETRY_BASE_SECONDS` | Integer | `300` | Base retry interval in seconds (5 minutes) | [Mail System](mail-system.md#16-email-send-queue-with-retry-v150) |
 | `PAPERLESS_MAIL_RETRY_MAX_SECONDS` | Integer | `86400` | Maximum retry interval cap in seconds (24 hours) | [Mail System](mail-system.md#16-email-send-queue-with-retry-v150) |

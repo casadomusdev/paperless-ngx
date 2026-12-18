@@ -95,8 +95,9 @@ Bug fixes only get their own version entry when they address **upstream Paperles
 - **Correspondent matching algorithm** consistency between mail-created and UI-created correspondents
 - **Mail send webhook** — every outgoing email (workflow and manual) POSTs a full JSON payload (all fields + base64 attachments) to a configurable endpoint; outcome appended as a second line in the send note
 - **Email send queue with retry** (`PendingEmail`) — failed outgoing emails are queued and retried with exponential backoff (5min→24h, up to 50 attempts over ~5 days); templates re-rendered with fresh document context on each retry; inline retry (2s/4s) catches transient blips before queueing; admin UI dialog on Mail Settings page for viewing/managing the queue
+- **Mail outcome webhook** — one small status-shaped event per workflow mail: `mail_sent`, `mail_failed` or `mail_abandoned`, carrying `document_id` (the correlation key), `recipients`, `subject`, optional `mail_uid` from a custom field, `sent_at`, `error` and `attempts`. Fired after the success/failure tag decision, one retry with a 10 s timeout, result appended to the send note. Lets a consumer that triggered the mail be event-driven instead of polling the document for the tag.
 
-→ [Details](docs/rkc/mail-system.md) | [MS365 OAuth Setup](MS365_OAUTH_SETUP.md)
+→ [Details](docs/rkc/mail-system.md) | [Outcome Webhook](docs/rkc/mail-outcome-webhook.md) | [MS365 OAuth Setup](MS365_OAUTH_SETUP.md)
 
 ### Document Processing
 
@@ -259,6 +260,10 @@ Complete reference with types and defaults. → [Full details](docs/rkc/environm
 | `PAPERLESS_MAIL_SEND_WEBHOOK_URL` | String | `""` | URL to POST full email payload to after every successful send |
 | `PAPERLESS_MAIL_SEND_WEBHOOK_TOKEN` | String | `""` | Token value sent in the webhook auth header |
 | `PAPERLESS_MAIL_SEND_WEBHOOK_TOKEN_HEADER` | String | `"Authorization"` | HTTP header name used to carry the webhook token |
+| `PAPERLESS_MAIL_OUTCOME_WEBHOOK_URL` | String | `""` | URL to POST one outcome event per workflow mail (`mail_sent`/`mail_failed`/`mail_abandoned`) |
+| `PAPERLESS_MAIL_OUTCOME_WEBHOOK_TOKEN` | String | `""` | Token value sent in the outcome webhook auth header |
+| `PAPERLESS_MAIL_OUTCOME_WEBHOOK_TOKEN_HEADER` | String | `"Authorization"` | HTTP header name used to carry the outcome webhook token |
+| `PAPERLESS_MAIL_UID_FIELD_ID` | String | `""` | Custom field (pk or name) posted as `mail_uid` in outcome events |
 | `PAPERLESS_MAIL_RETRY_MAX_ATTEMPTS` | Int | `50` | Maximum retry attempts before abandoning a queued email |
 | `PAPERLESS_MAIL_RETRY_BASE_SECONDS` | Int | `300` | Base retry interval in seconds (5 minutes) |
 | `PAPERLESS_MAIL_RETRY_MAX_SECONDS` | Int | `86400` | Maximum retry interval cap in seconds (24 hours) |
@@ -269,18 +274,24 @@ Complete reference with types and defaults. → [Full details](docs/rkc/environm
 
 ## Version History
 
-- **v1.7.8** — Workflow lint warnings: the workflow editor shows the configuration
-  problems that produce duplicate mails, instead of leaving them to be discovered
-  after the fact. `documents/workflow_lint.py` returns stable codes —
-  `can_fire_repeatedly` (an email or webhook action exists and at least one
-  trigger sets no `filter_has_not_tags`, so the workflow can re-fire on the
-  document it modified) and `no_outcome_webhook` (an email action exists while
-  `MAIL_OUTCOME_WEBHOOK_URL` is empty, so the send result is only visible in the
-  document) — as a read-only `warnings` field of `WorkflowSerializer`, with
-  `triggers__filter_has_not_tags` prefetched on the viewset. The
-  `pngx-workflow-lint` component renders them inline in the editor's Triggers
-  section, translated from the locale files. Warnings never block a save; the
-  second rule stays silent while the outcome webhook setting does not exist.
+- **v1.7.10** — Mail outcome webhook: Paperless is the mailer, so only Paperless
+  knows whether a mail went out. Alongside the existing content mirror
+  (`PAPERLESS_MAIL_SEND_WEBHOOK_URL`) a second, status-shaped webhook
+  (`PAPERLESS_MAIL_OUTCOME_WEBHOOK_URL`) posts exactly one small event per
+  workflow mail — `mail_sent`, `mail_failed` (`error` = the reason) or
+  `mail_abandoned` (`error` + `attempts`) — so a consumer that triggered the
+  mail can be event-driven instead of polling the document for the
+  success/failure tag. `document_id` is the correlation key, `recipients` and
+  `subject` describe the mail, `sent_at` is the same timestamp the send note
+  carries, and `mail_uid` is included when `PAPERLESS_MAIL_UID_FIELD_ID` names
+  the custom field that holds the caller's mail id — otherwise the key is
+  omitted. Fired after the tag decision and before the note write (queued
+  retries included), one attempt plus one immediate retry at a 10 s timeout, a
+  non-2xx counts as a failure, and the result is appended to the send note as
+  an `Outcome webhook → …` line. A failed delivery only logs a warning; it never
+  changes the mail outcome. Empty URL leaves behaviour untouched. New module
+  `src/documents/mail_outcome.py`; documented in
+  `docs/rkc/mail-outcome-webhook.md`.
 - **v1.7.9** — Explicit workflow action order: `WorkflowAction.order`
   (`PositiveIntegerField`, default 0) with `Meta.ordering = ("order", "pk")`,
   so `run_workflows()` executes the sequence the workflow dialog shows instead of
@@ -293,6 +304,18 @@ Complete reference with types and defaults. → [Full details](docs/rkc/environm
   and removal still collect ids and write them once after the action loop, so
   ordering changes when email/webhook side effects happen, not which tags end up
   on the document. Detail: `docs/rkc/workflow-actions.md`.
+- **v1.7.8** — Workflow lint warnings: the workflow editor shows the configuration
+  problems that produce duplicate mails, instead of leaving them to be discovered
+  after the fact. `documents/workflow_lint.py` returns stable codes —
+  `can_fire_repeatedly` (an email or webhook action exists and at least one
+  trigger sets no `filter_has_not_tags`, so the workflow can re-fire on the
+  document it modified) and `no_outcome_webhook` (an email action exists while
+  `MAIL_OUTCOME_WEBHOOK_URL` is empty, so the send result is only visible in the
+  document) — as a read-only `warnings` field of `WorkflowSerializer`, with
+  `triggers__filter_has_not_tags` prefetched on the viewset. The
+  `pngx-workflow-lint` component renders them inline in the editor's Triggers
+  section, translated from the locale files. Warnings never block a save; the
+  second rule is evaluated whenever the outcome webhook setting exists.
 - **v1.7.7** — Reset to the default configuration: new `config_init` management
   command (registered in Docker) applies the bundle shipped in
   `src/documents/config_exchange/defaults/default-config.zip` through the
@@ -426,7 +449,7 @@ Complete reference with types and defaults. → [Full details](docs/rkc/environm
 ### When Upgrading Paperless-ngx
 
 1. **Search for `RKC:` markers** before applying updates — all custom code is tagged
-2. **Review key files**: `src/documents/views.py`, `src/documents/signals/handlers.py`, `src/documents/consumer.py`, `src/documents/post_consume.py`, `src/paperless/validators.py`, `src/paperless_mail/mail.py`, `src/paperless_mail/mail_oauth.py`, `src/paperless_mail/mail_graph.py`, `src/paperless_mail/mail_graph_retrieval.py`, `src/paperless_mail/parsers.py`, `src/paperless_mail/eml_parsing.py`, `src-ui/src/app/components/app-frame/app-frame.component.html`, `src-ui/src/app/components/common/logo/`, `src-ui/src/app/utils/`
+2. **Review key files**: `src/documents/views.py`, `src/documents/signals/handlers.py`, `src/documents/consumer.py`, `src/documents/post_consume.py`, `src/documents/mail.py`, `src/documents/mail_outcome.py`, `src/documents/email_queue.py`, `src/paperless/validators.py`, `src/paperless_mail/mail.py`, `src/paperless_mail/mail_oauth.py`, `src/paperless_mail/mail_graph.py`, `src/paperless_mail/mail_graph_retrieval.py`, `src/paperless_mail/parsers.py`, `src/paperless_mail/eml_parsing.py`, `src-ui/src/app/components/app-frame/app-frame.component.html`, `src-ui/src/app/components/common/logo/`, `src-ui/src/app/utils/`
 3. **Test customizations** after upgrade (PDF editor, saved views, mail system, workflow emails)
 4. **Update this documentation** if customizations change
 
@@ -454,6 +477,7 @@ Complete reference with types and defaults. → [Full details](docs/rkc/environm
 | [`docs/rkc/orphaned-files-recovery.md`](docs/rkc/orphaned-files-recovery.md) | Troubleshooting: recovering documents with missing/moved files |
 | [`docs/rkc/duplicate-readd.md`](docs/rkc/duplicate-readd.md) | Duplicate document re-add with tagging, notes, trash handling |
 | [`docs/rkc/mail-system.md`](docs/rkc/mail-system.md) | Universal SMTP, Graph API, multi-mailbox, OAuth2, connection pooling, smart correspondents, metadata, processed mail UI |
+| [`docs/rkc/mail-outcome-webhook.md`](docs/rkc/mail-outcome-webhook.md) | Mail outcome webhook — `mail_sent`/`mail_failed`/`mail_abandoned` events, payload, delivery and retry, env vars, files modified |
 | [`docs/rkc/workflow-email.md`](docs/rkc/workflow-email.md) | Dynamic workflow email templates with Jinja2, HTML auto-detection, error tagging; workflow lint warnings (`can_fire_repeatedly`, `no_outcome_webhook`) |
 | [`docs/rkc/workflow-actions.md`](docs/rkc/workflow-actions.md) | Explicit workflow action order — model field + ordering, pk backfill, API field, dialog input and drag-and-drop renumbering, tag-write semantics |
 | [`docs/rkc/bug-fixes.md`](docs/rkc/bug-fixes.md) | Webhook hostname fix, dashboard race condition, card date format, tooltip dark mode, pagination, text degradation fallback, malformed email From header |
@@ -468,3 +492,4 @@ Complete reference with types and defaults. → [Full details](docs/rkc/environm
 ---
 
 *This documentation should be updated whenever new RKC customizations are added or existing ones are modified.*
+

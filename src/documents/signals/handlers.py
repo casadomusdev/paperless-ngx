@@ -1243,6 +1243,24 @@ def run_workflows(
             return
         # /end RKC edit
 
+        # RKC: Report a mail this action never got to send to the outcome
+        # webhook, so a consumer is not left polling for a tag (v1.7.10)
+        def _report_mail_failed(reason: str, to=None, cc=None, bcc=None) -> None:
+            if use_overrides or not isinstance(document, Document):
+                return
+            from documents.mail_outcome import EVENT_MAIL_FAILED
+            from documents.mail_outcome import fire_mail_outcome_webhook
+            from documents.mail_outcome import recipient_list
+
+            fire_mail_outcome_webhook(
+                EVENT_MAIL_FAILED,
+                document=document,
+                recipients=recipient_list(to, cc, bcc),
+                subject=subject,
+                error=reason,
+            )
+        # /end RKC edit
+
         # Parse comma-separated address lists
         to_list = [addr.strip() for addr in to_rendered.split(",") if addr.strip()] if to_rendered else []
         cc_list = [addr.strip() for addr in cc_rendered.split(",") if addr.strip()] if cc_rendered else []
@@ -1293,6 +1311,12 @@ def run_workflows(
                         f"Validation failure: queued remove of tag {settings.MAIL_SEND_SUCCESS_TAG_ID} from '{title}'",
                         extra={"group": logging_group},
                     )
+            # RKC: Report the rejected mail to the outcome webhook (v1.7.10)
+            _report_mail_failed(
+                f"Invalid email address: {', '.join(invalid_addresses)}",
+                to_list, cc_list, bcc_list,
+            )
+            # /end RKC edit
             return
 
         if not to_list:
@@ -1300,6 +1324,9 @@ def run_workflows(
                 f"No recipients specified for email action on document '{title}'.",
                 extra={"group": logging_group},
             )
+            # RKC: Report the rejected mail to the outcome webhook (v1.7.10)
+            _report_mail_failed("No recipients specified")
+            # /end RKC edit
             return
 
         # HTML auto-detection: check for common HTML tags in rendered body
@@ -1321,6 +1348,9 @@ def run_workflows(
                     f"Recipient verification failed for document '{title}': {failure_summary}. Email not sent.",
                     extra={"group": logging_group},
                 )
+                # RKC: Report the rejected mail to the outcome webhook (v1.7.10)
+                _report_mail_failed(failure_summary, to_list, cc_list, bcc_list)
+                # /end RKC edit
                 if not use_overrides and isinstance(document, Document):
                     # Apply action-level error tag
                     if action.email.error_tag:
@@ -1474,16 +1504,42 @@ def run_workflows(
                         extra={"group": logging_group},
                     )
 
+            # RKC: Mail outcome webhook — one event per outcome, fired after the
+            # tag decision and before the note so the note can carry the result
+            # (v1.7.10)
+            from documents.mail_outcome import EVENT_MAIL_FAILED
+            from documents.mail_outcome import EVENT_MAIL_SENT
+            from documents.mail_outcome import fire_mail_outcome_webhook
+            from documents.mail_outcome import local_timestamp
+            from documents.mail_outcome import recipient_list
+            outcome_ts = local_timestamp()
+            outcome_status = fire_mail_outcome_webhook(
+                EVENT_MAIL_SENT if send_success else EVENT_MAIL_FAILED,
+                document=document,
+                recipients=recipient_list(to_list, cc_list, bcc_list),
+                subject=subject,
+                sent_at=outcome_ts if send_success else None,
+                error=(
+                    None
+                    if send_success
+                    else (send_error_msg or "send_email reported no message sent")
+                ),
+            )
+            # /end RKC edit
+
             if settings.MAIL_SEND_ADD_NOTE:
                 from documents.mail import create_mail_send_note
                 # RKC: Fall back to the system 'consumer' user for ownerless documents (v1.3.1)
                 note_user = document.owner or User.objects.filter(username='consumer').first()
                 # RKC: Pass webhook outcome as second note line (v1.4.0)
+                # RKC: Share the timestamp and add the outcome webhook line (v1.7.10)
                 create_mail_send_note(
                     document, to_rendered, send_success,
                     send_error_msg if not send_success else None,
                     user=note_user,
                     webhook_note=webhook_status,
+                    outcome_webhook_note=outcome_status,
+                    timestamp=outcome_ts,
                 )
                 # /end RKC edit
         # /end RKC edit

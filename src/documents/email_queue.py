@@ -143,6 +143,9 @@ def _process_single_pending_email(pe: PendingEmail):
 
     document = pe.document
     action = pe.action
+    # RKC: Track the rendered subject so an abandoned mail can report it (v1.7.10)
+    rendered_subject: str | None = pe.subject_template or None
+    # /end RKC edit
 
     if document is None:
         _abandon(pe, 'Document no longer exists')
@@ -158,6 +161,7 @@ def _process_single_pending_email(pe: PendingEmail):
             if _rendered is None:
                 return
             subject, body, to_str, from_str, cc_str, bcc_str, is_html = _rendered
+            rendered_subject = subject
         else:
             subject = pe.subject_template
             body = pe.body_template
@@ -230,13 +234,33 @@ def _process_single_pending_email(pe: PendingEmail):
                 document.tags.add(settings.MAIL_SEND_SUCCESS_TAG_ID)
             if getattr(settings, 'MAIL_SEND_FAILURE_TAG_ID', None) is not None:
                 document.tags.remove(settings.MAIL_SEND_FAILURE_TAG_ID)
+            # RKC: Report the queued mail that finally went out (v1.7.10)
+            from documents.mail_outcome import EVENT_MAIL_SENT
+            from documents.mail_outcome import fire_mail_outcome_webhook
+            from documents.mail_outcome import local_timestamp
+            from documents.mail_outcome import recipient_list
+            outcome_ts = local_timestamp()
+            outcome_status = fire_mail_outcome_webhook(
+                EVENT_MAIL_SENT,
+                document=document,
+                recipients=recipient_list(to_list, cc_list, bcc_list),
+                subject=subject,
+                sent_at=outcome_ts,
+            )
+            # /end RKC edit
             if getattr(settings, 'MAIL_SEND_ADD_NOTE', False):
-                create_mail_send_note(document, pe.rendered_to, True, user=note_user)
+                create_mail_send_note(
+                    document, pe.rendered_to, True, user=note_user,
+                    outcome_webhook_note=outcome_status, timestamp=outcome_ts,
+                )
         else:
-            _handle_retry(pe, 'send_email returned 0 (no messages sent)')
+            _handle_retry(
+                pe, 'send_email returned 0 (no messages sent)',
+                subject=rendered_subject,
+            )
 
     except Exception as exc:
-        _handle_retry(pe, str(exc))
+        _handle_retry(pe, str(exc), subject=rendered_subject)
 
 
 
@@ -282,7 +306,8 @@ def _re_render_workflow_fields(pe, action, document):
     return subject, body, to_str, from_str, cc_str, bcc_str, is_html
 
 
-def _handle_retry(pe: PendingEmail, error_msg: str):
+# RKC: Carry the rendered subject into the abandon report (v1.7.10)
+def _handle_retry(pe: PendingEmail, error_msg: str, subject: str | None = None):
     from django.contrib.auth.models import User
     from documents.mail import create_mail_send_note
 
@@ -294,8 +319,9 @@ def _handle_retry(pe: PendingEmail, error_msg: str):
     )
 
     if pe.attempts >= pe.max_attempts:
-        _abandon(pe, error_msg)
+        _abandon(pe, error_msg, subject=subject)
         return
+# /end RKC edit
 
     pe.status = PendingEmail.STATUS_PENDING
     pe.next_retry_at = calculate_next_retry(pe.attempts)
@@ -319,7 +345,8 @@ def _handle_retry(pe: PendingEmail, error_msg: str):
                 logger.warning(f'Could not create retry note for PendingEmail {pe.pk}: {e}')
 
 
-def _abandon(pe: PendingEmail, reason: str):
+# RKC: Report an abandoned mail to the outcome webhook (v1.7.10)
+def _abandon(pe: PendingEmail, reason: str, subject: str | None = None):
     from django.contrib.auth.models import User
     from documents.mail import create_mail_send_note
 
@@ -335,9 +362,32 @@ def _abandon(pe: PendingEmail, reason: str):
             pe.document.tags.add(settings.MAIL_SEND_FAILURE_TAG_ID)
         if getattr(settings, 'MAIL_SEND_SUCCESS_TAG_ID', None) is not None:
             pe.document.tags.remove(settings.MAIL_SEND_SUCCESS_TAG_ID)
-        if getattr(settings, 'MAIL_SEND_ADD_NOTE', False):
-            note_user = pe.document.owner or User.objects.filter(username='consumer').first()
-            create_mail_send_note(
-                pe.document, pe.rendered_to, False, reason, user=note_user,
-            )
+
+    # RKC: One mail_abandoned event per dead mail, after the tag decision so the
+    # payload agrees with the document, before the note so it can carry the
+    # webhook result (v1.7.10)
+    from documents.mail_outcome import EVENT_MAIL_ABANDONED
+    from documents.mail_outcome import fire_mail_outcome_webhook
+    from documents.mail_outcome import recipient_list
+
+    outcome_status = fire_mail_outcome_webhook(
+        EVENT_MAIL_ABANDONED,
+        document=pe.document,
+        recipients=recipient_list(
+            [a.strip() for a in (pe.rendered_to or '').split(',') if a.strip()],
+        ),
+        subject=subject or pe.subject_template or '',
+        error=reason,
+        attempts=pe.attempts,
+    )
+    # /end RKC edit
+
+    if pe.document is not None and getattr(settings, 'MAIL_SEND_ADD_NOTE', False):
+        note_user = pe.document.owner or User.objects.filter(username='consumer').first()
+        # RKC: Add the outcome webhook result line (v1.7.10)
+        create_mail_send_note(
+            pe.document, pe.rendered_to, False, reason, user=note_user,
+            outcome_webhook_note=outcome_status,
+        )
+        # /end RKC edit
 # /end RKC edit

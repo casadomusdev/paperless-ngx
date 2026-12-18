@@ -106,13 +106,57 @@ still succeed.
    the warning is gone.
 3. **Tag-only workflow** — a workflow with only assignment/removal actions
    shows no warning at all.
-4. **Rule B** — with `PAPERLESS_MAIL_OUTCOME_WEBHOOK_URL` unset, an email
-   workflow shows only the duplicate-send warning (Rule B is silent because the
-   setting does not exist yet). Once the setting exists and is empty, the email
-   workflow also warns about the missing outcome webhook; setting a URL clears
-   that line.
+4. **Rule B** — with `PAPERLESS_MAIL_OUTCOME_WEBHOOK_URL` empty, an email
+   workflow warns about the missing outcome webhook next to the duplicate-send
+   warning; setting a URL clears that line.
 5. **Saving is never blocked** — every one of the workflows above saves with the
    *Save* button; the warning is informational only.
+## Mail outcome webhook — Django tests
+
+The outcome webhook (`src/documents/mail_outcome.py`), its call sites in
+`email_action()` and the email queue, and the send-note line are covered by
+Django tests. They need the app environment (`uv sync` from `src/`).
+
+```bash
+# From the repo root (pytest config lives in pyproject.toml)
+uv run pytest src/documents/tests/test_mail_outcome_webhook.py -v
+uv run pytest src/documents/tests/test_mail_outcome_queue.py -v
+```
+
+Covered:
+- URL unset → no request, no status, no extra note line.
+- `mail_sent` / `mail_failed` payload shape, `sent_at`, token header, 10 s timeout.
+- `mail_uid` read from the configured custom field by pk and by name.
+- `mail_abandoned` from `_abandon()` with `attempts`, and a queued retry that
+  succeeds posting one `mail_sent`.
+- Non-2xx and timeout: retried once, logged at WARNING, never raised.
+
+### Manual test scenarios (mail outcome webhook)
+
+These need the running Docker deployment and a reachable collector, e.g.
+`docker run --rm -p 8099:8099 kennethreitz/httpbin` →
+`PAPERLESS_MAIL_OUTCOME_WEBHOOK_URL=http://<host>:8099/post`.
+
+1. **Feature off** — with the URL unset, send a workflow mail. No request
+   appears in the collector, and the send note has only the `Mail to … — OK`
+   line (plus the content-mirror `Webhook →` line when that one is enabled).
+2. **Success** — set the URL and send a workflow mail; the collector receives one
+   POST with `event=mail_sent`, the document id, the recipients, the subject and
+   `sent_at` equal to the note's timestamp. The note gains
+   `Outcome webhook → OK (HTTP 200)`.
+3. **`mail_uid`** — create a string custom field (e.g. `Mail ID`), set
+   `PAPERLESS_MAIL_UID_FIELD_ID=Mail ID`, give the document a value, resend.
+   The payload carries `mail_uid`; with the var unset the key is absent.
+4. **Failure** — break the SMTP credentials (or point the mail account at an
+   unreachable host) and send. The payload has `event=mail_failed` with the
+   reason in `error`; the mail is still queued for retry.
+5. **Abandoned** — on a test instance set `PAPERLESS_MAIL_RETRY_MAX_ATTEMPTS=1`
+   and force a send failure, then run the queue task
+   (`process_pending_emails`). One POST with `event=mail_abandoned`,
+   `attempts=1` and the reason; the failure tag and note are applied as before.
+6. **Collector down** — stop the collector and resend: two attempts appear in
+   the worker log at WARNING, the note shows `FAILED: …`, and the mail is still
+   reported as sent / queued exactly as without the feature.
 
 ## Workflow action order — Django tests
 
